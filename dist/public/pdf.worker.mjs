@@ -405,7 +405,7 @@ function updateUrlHash(url, hash, allowRel = false) {
 function stripPath(str) {
   return str.substring(str.lastIndexOf("/") + 1);
 }
-function util_shadow(obj, prop, value, nonSerializable = false) {
+function shadow(obj, prop, value, nonSerializable = false) {
   Object.defineProperty(obj, prop, {
     value,
     enumerable: !nonSerializable,
@@ -490,26 +490,26 @@ class FeatureTest {
     const buffer8 = new Uint8Array(4);
     buffer8[0] = 1;
     const view32 = new Uint32Array(buffer8.buffer, 0, 1);
-    return util_shadow(this, "isLittleEndian", view32[0] === 1);
+    return shadow(this, "isLittleEndian", view32[0] === 1);
   }
   static get isOffscreenCanvasSupported() {
-    return util_shadow(this, "isOffscreenCanvasSupported", typeof OffscreenCanvas !== "undefined");
+    return shadow(this, "isOffscreenCanvasSupported", typeof OffscreenCanvas !== "undefined");
   }
   static get isImageDecoderSupported() {
-    return util_shadow(this, "isImageDecoderSupported", typeof ImageDecoder !== "undefined");
+    return shadow(this, "isImageDecoderSupported", typeof ImageDecoder !== "undefined");
   }
   static get isFloat16ArraySupported() {
-    return util_shadow(this, "isFloat16ArraySupported", typeof Float16Array !== "undefined");
+    return shadow(this, "isFloat16ArraySupported", typeof Float16Array !== "undefined");
   }
   static get isSanitizerSupported() {
-    return util_shadow(this, "isSanitizerSupported", typeof Sanitizer !== "undefined");
+    return shadow(this, "isSanitizerSupported", typeof Sanitizer !== "undefined");
   }
   static get platform() {
     const {
       platform,
       userAgent
     } = navigator;
-    return util_shadow(this, "platform", {
+    return shadow(this, "platform", {
       isAndroid: userAgent.includes("Android"),
       isLinux: platform.includes("Linux"),
       isMac: platform.includes("Mac"),
@@ -522,18 +522,18 @@ class FeatureTest {
     if (this.isOffscreenCanvasSupported) {
       ctx = new OffscreenCanvas(1, 1).getContext("2d");
     }
-    return util_shadow(this, "isCanvasFilterSupported", ctx?.filter !== undefined);
+    return shadow(this, "isCanvasFilterSupported", ctx?.filter !== undefined);
   }
   static get isAlphaColorInputSupported() {
-    return util_shadow(this, "isAlphaColorInputSupported", false);
+    return shadow(this, "isAlphaColorInputSupported", false);
   }
   static get isBackdropFilterSupported() {
-    return util_shadow(this, "isBackdropFilterSupported", typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "blur(1px)"));
+    return shadow(this, "isBackdropFilterSupported", typeof CSS !== "undefined" && CSS.supports("backdrop-filter", "blur(1px)"));
   }
 }
 class Util {
   static get hexNums() {
-    return util_shadow(this, "hexNums", Array.from({
+    return shadow(this, "hexNums", Array.from({
       length: 256
     }, (_, n) => n.toString(16).padStart(2, "0")));
   }
@@ -927,7 +927,7 @@ class Dict {
     emptyDict.set = (key, value) => {
       unreachable("Should not call `set` on the empty dictionary.");
     };
-    return util_shadow(this, "empty", emptyDict);
+    return shadow(this, "empty", emptyDict);
   }
   static merge({
     xref,
@@ -1098,7 +1098,7 @@ class BaseStream {
     unreachable("Abstract getter `isEmpty` accessed");
   }
   get isDataLoaded() {
-    return util_shadow(this, "isDataLoaded", true);
+    return shadow(this, "isDataLoaded", true);
   }
   getByte() {
     unreachable("Abstract method `getByte` called");
@@ -2180,7 +2180,7 @@ class ColorSpace {
     }
   }
   get usesZeroToOneRange() {
-    return util_shadow(this, "usesZeroToOneRange", true);
+    return shadow(this, "usesZeroToOneRange", true);
   }
   static isDefaultDecode(decode, numComps) {
     if (isDefaultDecodeHelper(decode, numComps * 2)) {
@@ -2679,7 +2679,7 @@ class LabCS extends ColorSpace {
     return true;
   }
   get usesZeroToOneRange() {
-    return util_shadow(this, "usesZeroToOneRange", false);
+    return shadow(this, "usesZeroToOneRange", false);
   }
 }
 
@@ -2800,7 +2800,7 @@ class IccColorSpace extends ColorSpace {
         warn("No ICC color space support due to missing `wasmUrl` API option");
       }
     }
-    return util_shadow(this, "isUsable", isUsable);
+    return shadow(this, "isUsable", isUsable);
   }
 }
 class CmykICCBasedCS extends IccColorSpace {
@@ -2823,7 +2823,7 @@ class CmykICCBasedCS extends IccColorSpace {
         warn("No CMYK ICC profile support due to missing `iccUrl` API option");
       }
     }
-    return util_shadow(this, "isUsable", isUsable);
+    return shadow(this, "isUsable", isUsable);
   }
 }
 
@@ -3402,7 +3402,7 @@ class ImageResizer {
     this._isMask = isMask;
   }
   static get canUseImageDecoder() {
-    return util_shadow(this, "canUseImageDecoder", this.#isImageDecoderSupported ? ImageDecoder.isTypeSupported("image/bmp") : Promise.resolve(false));
+    return shadow(this, "canUseImageDecoder", this.#isImageDecoderSupported ? ImageDecoder.isTypeSupported("image/bmp") : Promise.resolve(false));
   }
   static needsToBeResized(width, height) {
     if (width <= this.#goodSquareLength && height <= this.#goodSquareLength) {
@@ -3451,16 +3451,16 @@ class ImageResizer {
     return this.getReducePower(width, height, 2 ** 30 / (componentsCount * 4));
   }
   static get MAX_DIM() {
-    return util_shadow(this, "MAX_DIM", this._guessMax(MIN_IMAGE_DIM, MAX_IMAGE_DIM, 0, 1));
+    return shadow(this, "MAX_DIM", this._guessMax(MIN_IMAGE_DIM, MAX_IMAGE_DIM, 0, 1));
   }
   static get MAX_AREA() {
     this._hasMaxArea = true;
-    return util_shadow(this, "MAX_AREA", this._guessMax(this.#goodSquareLength, this.MAX_DIM, MAX_ERROR, 0) ** 2);
+    return shadow(this, "MAX_AREA", this._guessMax(this.#goodSquareLength, this.MAX_DIM, MAX_ERROR, 0) ** 2);
   }
   static set MAX_AREA(area) {
     if (area >= 0) {
       this._hasMaxArea = true;
-      util_shadow(this, "MAX_AREA", area);
+      shadow(this, "MAX_AREA", area);
     }
   }
   static setOptions({
@@ -4169,23 +4169,23 @@ class ColorSpaceUtils {
     return this.gray;
   }
   static get gray() {
-    return util_shadow(this, "gray", new DeviceGrayCS());
+    return shadow(this, "gray", new DeviceGrayCS());
   }
   static get rgb() {
-    return util_shadow(this, "rgb", new DeviceRgbCS());
+    return shadow(this, "rgb", new DeviceRgbCS());
   }
   static get rgba() {
-    return util_shadow(this, "rgba", new DeviceRgbaCS());
+    return shadow(this, "rgba", new DeviceRgbaCS());
   }
   static get cmyk() {
     if (CmykICCBasedCS.isUsable) {
       try {
-        return util_shadow(this, "cmyk", new CmykICCBasedCS());
+        return shadow(this, "cmyk", new CmykICCBasedCS());
       } catch {
         warn("CMYK fallback: DeviceCMYK");
       }
     }
-    return util_shadow(this, "cmyk", new DeviceCmykCS());
+    return shadow(this, "cmyk", new DeviceCmykCS());
   }
 }
 
@@ -5314,7 +5314,7 @@ class JpegStream extends DecodeStream {
     this.params = params;
   }
   static get canUseImageDecoder() {
-    return util_shadow(this, "canUseImageDecoder", this.#isImageDecoderSupported ? ImageDecoder.isTypeSupported("image/jpeg") : Promise.resolve(false));
+    return shadow(this, "canUseImageDecoder", this.#isImageDecoderSupported ? ImageDecoder.isTypeSupported("image/jpeg") : Promise.resolve(false));
   }
   static setOptions({
     isImageDecoderSupported = false
@@ -5322,7 +5322,7 @@ class JpegStream extends DecodeStream {
     this.#isImageDecoderSupported = isImageDecoderSupported;
   }
   get bytes() {
-    return util_shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   ensureBuffer(requested) {}
   readBlock() {
@@ -5338,7 +5338,7 @@ class JpegStream extends DecodeStream {
         jpegOptions.colorTransform = colorTransform;
       }
     }
-    return util_shadow(this, "jpegOptions", jpegOptions);
+    return shadow(this, "jpegOptions", jpegOptions);
   }
   #skipUselessBytes(data) {
     for (let i = 0, ii = data.length - 1; i < ii; i++) {
@@ -9773,7 +9773,7 @@ class JBig2CCITTFaxImage extends WasmImage {
   _filename = "jbig2.wasm";
   _noWasmFilename = "jbig2_nowasm_fallback.js";
   static get instance() {
-    return util_shadow(this, "instance", new JBig2CCITTFaxImage(true));
+    return shadow(this, "instance", new JBig2CCITTFaxImage(true));
   }
   async decode(bytes, width, height, globals, CCITTOptions) {
     const module = await this._getModule(jbig2);
@@ -9839,7 +9839,7 @@ class CCITTFaxStream extends DecodeStream {
     };
   }
   get bytes() {
-    return util_shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   get isImageStream() {
     return true;
@@ -10153,7 +10153,7 @@ class Jbig2Stream extends DecodeStream {
     this.params = params;
   }
   get bytes() {
-    return util_shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   ensureBuffer(requested) {}
   get isAsyncDecoder() {
@@ -10756,7 +10756,7 @@ class JpxImage extends WasmImage {
   _filename = "openjpeg.wasm";
   _noWasmFilename = "openjpeg_nowasm_fallback.js";
   static get instance() {
-    return util_shadow(this, "instance", new JpxImage(true));
+    return shadow(this, "instance", new JpxImage(true));
   }
   async decode(bytes, {
     numComponents = 4,
@@ -10833,7 +10833,7 @@ class JpxStream extends DecodeStream {
     this.maybeLength = maybeLength;
   }
   get bytes() {
-    return util_shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
+    return shadow(this, "bytes", this.stream.getBytes(this.maybeLength));
   }
   ensureBuffer(requested) {}
   get isAsyncDecoder() {
@@ -18751,7 +18751,7 @@ class CFFDict {
 const CFFTopDictLayout = [[[12, 30], "ROS", ["sid", "sid", "num"], null], [[12, 20], "SyntheticBase", "num", null], [0, "version", "sid", null], [1, "Notice", "sid", null], [[12, 0], "Copyright", "sid", null], [2, "FullName", "sid", null], [3, "FamilyName", "sid", null], [4, "Weight", "sid", null], [[12, 1], "isFixedPitch", "num", 0], [[12, 2], "ItalicAngle", "num", 0], [[12, 3], "UnderlinePosition", "num", -100], [[12, 4], "UnderlineThickness", "num", 50], [[12, 5], "PaintType", "num", 0], [[12, 6], "CharstringType", "num", 2], [[12, 7], "FontMatrix", ["num", "num", "num", "num", "num", "num"], [0.001, 0, 0, 0.001, 0, 0]], [13, "UniqueID", "num", null], [5, "FontBBox", ["num", "num", "num", "num"], [0, 0, 0, 0]], [[12, 8], "StrokeWidth", "num", 0], [14, "XUID", "array", null], [15, "charset", "offset", 0], [16, "Encoding", "offset", 0], [17, "CharStrings", "offset", 0], [18, "Private", ["offset", "offset"], null], [[12, 21], "PostScript", "sid", null], [[12, 22], "BaseFontName", "sid", null], [[12, 23], "BaseFontBlend", "delta", null], [[12, 31], "CIDFontVersion", "num", 0], [[12, 32], "CIDFontRevision", "num", 0], [[12, 33], "CIDFontType", "num", 0], [[12, 34], "CIDCount", "num", 8720], [[12, 35], "UIDBase", "num", null], [[12, 37], "FDSelect", "offset", null], [[12, 36], "FDArray", "offset", null], [[12, 38], "FontName", "sid", null]];
 class CFFTopDict extends CFFDict {
   static get tables() {
-    return util_shadow(this, "tables", this.createTables(CFFTopDictLayout));
+    return shadow(this, "tables", this.createTables(CFFTopDictLayout));
   }
   constructor(strings) {
     super(CFFTopDict.tables, strings);
@@ -18761,7 +18761,7 @@ class CFFTopDict extends CFFDict {
 const CFFPrivateDictLayout = [[6, "BlueValues", "delta", null], [7, "OtherBlues", "delta", null], [8, "FamilyBlues", "delta", null], [9, "FamilyOtherBlues", "delta", null], [[12, 9], "BlueScale", "num", DEFAULT_BLUE_SCALE], [[12, 10], "BlueShift", "num", DEFAULT_BLUE_SHIFT], [[12, 11], "BlueFuzz", "num", DEFAULT_BLUE_FUZZ], [10, "StdHW", "num", null], [11, "StdVW", "num", null], [[12, 12], "StemSnapH", "delta", null], [[12, 13], "StemSnapV", "delta", null], [[12, 14], "ForceBold", "num", 0], [[12, 17], "LanguageGroup", "num", 0], [[12, 18], "ExpansionFactor", "num", DEFAULT_EXPANSION_FACTOR], [[12, 19], "initialRandomSeed", "num", 0], [20, "defaultWidthX", "num", 0], [21, "nominalWidthX", "num", 0], [19, "Subrs", "offset", null]];
 class CFFPrivateDict extends CFFDict {
   static get tables() {
-    return util_shadow(this, "tables", this.createTables(CFFPrivateDictLayout));
+    return shadow(this, "tables", this.createTables(CFFPrivateDictLayout));
   }
   constructor(strings) {
     super(CFFPrivateDict.tables, strings);
@@ -18912,7 +18912,7 @@ class CFFCompiler {
     return this.encodeFloat(value);
   }
   static get EncodeFloatRegExp() {
-    return util_shadow(this, "EncodeFloatRegExp", /\.(\d*?)(?:9{5,20}|0{5,20})\d{0,2}(?:e(.+)|$)/);
+    return shadow(this, "EncodeFloatRegExp", /\.(\d*?)(?:9{5,20}|0{5,20})\d{0,2}(?:e(.+)|$)/);
   }
   encodeFloat(num) {
     let value = num.toString();
@@ -21062,10 +21062,10 @@ class PATTERN_INFO {
 }
 class InfoUtils {
   static get decoder() {
-    return util_shadow(this, "decoder", new TextDecoder());
+    return shadow(this, "decoder", new TextDecoder());
   }
   static get encoder() {
-    return util_shadow(this, "encoder", new TextEncoder());
+    return shadow(this, "encoder", new TextEncoder());
   }
 }
 
@@ -22018,7 +22018,7 @@ class CompiledFont {
     this.fontMatrix = fontMatrix;
   }
   static get NOOP() {
-    return util_shadow(this, "NOOP", FeatureTest.isFloat16ArraySupported ? new Float16Array(0) : new Float32Array(0));
+    return shadow(this, "NOOP", FeatureTest.isFloat16ArraySupported ? new Float16Array(0) : new Float32Array(0));
   }
   getPath(unicode) {
     const {
@@ -26459,7 +26459,7 @@ class fonts_Glyph {
     this.isInFont = isInFont;
   }
   get category() {
-    return util_shadow(this, "category", getCharUnicodeCategory(this.unicode), true);
+    return shadow(this, "category", getCharUnicodeCategory(this.unicode), true);
   }
 }
 function int16(b0, b1) {
@@ -27172,7 +27172,7 @@ class Font {
   }
   get renderer() {
     const renderer = FontRendererFactory.create(this, (/* inlined export .SEAC_ANALYSIS_ENABLED */true));
-    return util_shadow(this, "renderer", renderer);
+    return shadow(this, "renderer", renderer);
   }
   #getExportData(props) {
     const data = Object.create(null);
@@ -28834,7 +28834,7 @@ class Font {
         break;
       }
     }
-    return util_shadow(this, "_spaceWidth", width || this.defaultWidth);
+    return shadow(this, "_spaceWidth", width || this.defaultWidth);
   }
   _charToGlyph(charcode, isSpace = false) {
     let glyph = this.#glyphCache.get(charcode);
@@ -32194,7 +32194,7 @@ class PDFFunctionFactory {
     return parsedFn;
   }
   get _localFunctionCache() {
-    return util_shadow(this, "_localFunctionCache", new LocalFunctionCache());
+    return shadow(this, "_localFunctionCache", new LocalFunctionCache());
   }
 }
 function toNumberArray(arr) {
@@ -34877,7 +34877,7 @@ class PartialEvaluator {
     this._fetchBuiltInCMapBound = this.fetchBuiltInCMap.bind(this);
   }
   get _pdfFunctionFactory() {
-    return util_shadow(this, "_pdfFunctionFactory", new PDFFunctionFactory({
+    return shadow(this, "_pdfFunctionFactory", new PDFFunctionFactory({
       xref: this.xref
     }));
   }
@@ -38185,7 +38185,7 @@ class PartialEvaluator {
     dict.set("Type", Name.get("FallbackType"));
     dict.set("Subtype", Name.get("FallbackType"));
     dict.set("Encoding", Name.get("WinAnsiEncoding"));
-    return util_shadow(this, "fallbackFontDict", dict);
+    return shadow(this, "fallbackFontDict", dict);
   }
 }
 class TranslatedFont {
@@ -38469,7 +38469,7 @@ class EvalState {
 }
 class EvaluatorPreprocessor {
   static get opMap() {
-    return util_shadow(this, "opMap", Object.assign(Object.create(null), {
+    return shadow(this, "opMap", Object.assign(Object.create(null), {
       w: {
         id: OPS.setLineWidth,
         numArgs: 1,
@@ -39108,10 +39108,10 @@ class AppearanceStreamEvaluator extends EvaluatorPreprocessor {
     return result;
   }
   get _localColorSpaceCache() {
-    return util_shadow(this, "_localColorSpaceCache", new LocalColorSpaceCache());
+    return shadow(this, "_localColorSpaceCache", new LocalColorSpaceCache());
   }
   get _pdfFunctionFactory() {
-    return util_shadow(this, "_pdfFunctionFactory", new PDFFunctionFactory({
+    return shadow(this, "_pdfFunctionFactory", new PDFFunctionFactory({
       xref: this.xref
     }));
   }
@@ -39398,7 +39398,7 @@ class NameOrNumberTree {
     this.xref = xref;
     this._type = type;
   }
-  getAll(isRaw = false) {
+  getAll(isRaw = false, withIds = false) {
     const map = new Map();
     if (!this.root) {
       return map;
@@ -39435,7 +39435,12 @@ class NameOrNumberTree {
         continue;
       }
       for (let i = 0, ii = entries.length; i < ii; i += 2) {
-        map.set(isRaw ? entries[i] : xref.fetchIfRef(entries[i]), isRaw ? entries[i + 1] : xref.fetchIfRef(entries[i + 1]));
+        const rawKey = entries[i],
+          rawValue = entries[i + 1];
+        if (isRaw) map.set(rawKey, rawValue);else {
+          const value = xref.fetchIfRef(rawValue);
+          map.set(xref.fetchIfRef(rawKey), withIds ? [value, rawValue] : value);
+        }
       }
     }
     return map;
@@ -39552,10 +39557,9 @@ class FileSpec {
     return "";
   }
   get afRelationship() {
-    let afRelationship = "";
     const rel = this.root?.get("AFRelationship");
-    if (typeof rel === "string") afRelationship = rel;else if (rel instanceof Name) afRelationship = rel.name;
-    return shadow(this, "afRelationship", afRelationship);
+    if (typeof rel === "string") return rel;
+    return rel instanceof Name ? rel.name : "";
   }
   get serializable() {
     const {
@@ -39632,7 +39636,7 @@ function isWhitespaceString(s) {
 }
 class XMLParserBase {
   static get _entityRegex() {
-    return util_shadow(this, "_entityRegex", /&(?:#x([^;&]+)|#([^;&]+)|([^;&]+));/g);
+    return shadow(this, "_entityRegex", /&(?:#x([^;&]+)|#([^;&]+)|([^;&]+));/g);
   }
   _resolveEntities(s) {
     return s.replaceAll(XMLParserBase._entityRegex, (all, hex, dec, entity) => {
@@ -40766,7 +40770,7 @@ class StructElementNode {
       }
     }
     this.#collectAttributes(this.dict.getRaw("A"), attributes);
-    return util_shadow(this, "attributes", attributes);
+    return shadow(this, "attributes", attributes);
   }
   get tableAttributes() {
     const {
@@ -41232,19 +41236,19 @@ class Catalog {
     const version = this.#catDict.get("Version");
     if (version instanceof Name) {
       if (PDF_VERSION_REGEXP.test(version.name)) {
-        return util_shadow(this, "version", version.name);
+        return shadow(this, "version", version.name);
       }
       warn(`Invalid PDF catalog version: ${version.name}`);
     }
-    return util_shadow(this, "version", null);
+    return shadow(this, "version", null);
   }
   get lang() {
     const lang = this.#catDict.get("Lang");
-    return util_shadow(this, "lang", lang && typeof lang === "string" ? stringToPDFString(lang) : null);
+    return shadow(this, "lang", lang && typeof lang === "string" ? stringToPDFString(lang) : null);
   }
   get needsRendering() {
     const needsRendering = this.#catDict.get("NeedsRendering");
-    return util_shadow(this, "needsRendering", typeof needsRendering === "boolean" ? needsRendering : false);
+    return shadow(this, "needsRendering", typeof needsRendering === "boolean" ? needsRendering : false);
   }
   get collection() {
     let collection = null;
@@ -41259,7 +41263,7 @@ class Catalog {
       }
       info("Cannot fetch Collection entry; assuming no collection is present.");
     }
-    return util_shadow(this, "collection", collection);
+    return shadow(this, "collection", collection);
   }
   get acroForm() {
     let acroForm = null;
@@ -41274,16 +41278,16 @@ class Catalog {
       }
       info("Cannot fetch AcroForm entry; assuming no forms are present.");
     }
-    return util_shadow(this, "acroForm", acroForm);
+    return shadow(this, "acroForm", acroForm);
   }
   get acroFormRef() {
     const value = this.#catDict.getRaw("AcroForm");
-    return util_shadow(this, "acroFormRef", value instanceof Ref ? value : null);
+    return shadow(this, "acroFormRef", value instanceof Ref ? value : null);
   }
   get metadata() {
     const streamRef = this.#catDict.getRaw("Metadata");
     if (!(streamRef instanceof Ref)) {
-      return util_shadow(this, "metadata", null);
+      return shadow(this, "metadata", null);
     }
     let metadata = null;
     try {
@@ -41300,7 +41304,7 @@ class Catalog {
       }
       info(`Skipping invalid Metadata: "${ex}".`);
     }
-    return util_shadow(this, "metadata", metadata);
+    return shadow(this, "metadata", metadata);
   }
   get markInfo() {
     let markInfo = null;
@@ -41312,7 +41316,7 @@ class Catalog {
       }
       warn("Unable to read mark info.");
     }
-    return util_shadow(this, "markInfo", markInfo);
+    return shadow(this, "markInfo", markInfo);
   }
   #readMarkInfo() {
     const obj = this.#catDict.get("MarkInfo");
@@ -41339,7 +41343,7 @@ class Catalog {
       }
       warn("Unable read to structTreeRoot info.");
     }
-    return util_shadow(this, "structTreeRoot", structTree);
+    return shadow(this, "structTreeRoot", structTree);
   }
   #readStructTreeRoot() {
     const rawObj = this.#catDict.getRaw("StructTreeRoot"),
@@ -41351,7 +41355,7 @@ class Catalog {
     if (!(pagesObj instanceof Dict)) {
       throw new FormatError("Invalid top-level pages dictionary.");
     }
-    return util_shadow(this, "toplevelPagesDict", pagesObj);
+    return shadow(this, "toplevelPagesDict", pagesObj);
   }
   get documentOutline() {
     let obj = null;
@@ -41363,7 +41367,7 @@ class Catalog {
       }
       warn("Unable to read document outline.");
     }
-    return util_shadow(this, "documentOutline", obj);
+    return shadow(this, "documentOutline", obj);
   }
   #readDocumentOutline(options = {}) {
     let obj = this.#catDict.get("Outlines");
@@ -41464,7 +41468,7 @@ class Catalog {
       }
       warn("Unable to read document outline.");
     }
-    return util_shadow(this, "documentOutlineForEditor", obj);
+    return shadow(this, "documentOutlineForEditor", obj);
   }
   get permissions() {
     let permissions = null;
@@ -41476,7 +41480,7 @@ class Catalog {
       }
       warn("Unable to read permissions.");
     }
-    return util_shadow(this, "permissions", permissions);
+    return shadow(this, "permissions", permissions);
   }
   #readPermissions() {
     const encrypt = this.xref.trailer.get("Encrypt");
@@ -41501,15 +41505,15 @@ class Catalog {
     try {
       const properties = this.#catDict.get("OCProperties");
       if (!properties) {
-        return util_shadow(this, "optionalContentConfig", null);
+        return shadow(this, "optionalContentConfig", null);
       }
       const defaultConfig = properties.get("D");
       if (!defaultConfig) {
-        return util_shadow(this, "optionalContentConfig", null);
+        return shadow(this, "optionalContentConfig", null);
       }
       const groupsData = properties.get("OCGs");
       if (!Array.isArray(groupsData)) {
-        return util_shadow(this, "optionalContentConfig", null);
+        return shadow(this, "optionalContentConfig", null);
       }
       const groupRefCache = new RefMap();
       for (const groupRef of groupsData) {
@@ -41525,7 +41529,7 @@ class Catalog {
       }
       warn(`Unable to read optional content config: ${ex}`);
     }
-    return util_shadow(this, "optionalContentConfig", config);
+    return shadow(this, "optionalContentConfig", config);
   }
   #readOptionalContentGroup(groupRef) {
     const group = this.xref.fetch(groupRef);
@@ -41694,7 +41698,7 @@ class Catalog {
     if (!Number.isInteger(obj)) {
       throw new FormatError("Page count in top-level pages dictionary is not an integer.");
     }
-    return util_shadow(this, "_pagesCount", obj);
+    return shadow(this, "_pagesCount", obj);
   }
   get numPages() {
     return this.#actualNumPages ?? this._pagesCount;
@@ -41718,7 +41722,7 @@ class Catalog {
         }
       }
     }
-    return util_shadow(this, "destinations", dests);
+    return shadow(this, "destinations", dests);
   }
   getDestination(id) {
     if (Object.hasOwn(this, "destinations")) {
@@ -41763,7 +41767,7 @@ class Catalog {
       }
       warn("Unable to read page labels.");
     }
-    return util_shadow(this, "pageLabels", obj);
+    return shadow(this, "pageLabels", obj);
   }
   #readPageLabels() {
     const nums = this.rawPageLabels;
@@ -41852,7 +41856,7 @@ class Catalog {
           pageLayout = obj.name;
       }
     }
-    return util_shadow(this, "pageLayout", pageLayout);
+    return shadow(this, "pageLayout", pageLayout);
   }
   get pageMode() {
     const obj = this.#catDict.get("PageMode");
@@ -41868,12 +41872,12 @@ class Catalog {
           pageMode = obj.name;
       }
     }
-    return util_shadow(this, "pageMode", pageMode);
+    return shadow(this, "pageMode", pageMode);
   }
   get viewerPreferences() {
     const obj = this.#catDict.get("ViewerPreferences");
     if (!(obj instanceof Dict)) {
-      return util_shadow(this, "viewerPreferences", null);
+      return shadow(this, "viewerPreferences", null);
     }
     let prefs = null;
     for (const [key, value] of obj) {
@@ -41979,7 +41983,7 @@ class Catalog {
       }
       (prefs ??= new Map()).set(key, prefValue);
     }
-    return util_shadow(this, "viewerPreferences", prefs);
+    return shadow(this, "viewerPreferences", prefs);
   }
   get openAction() {
     const obj = this.#catDict.get("OpenAction");
@@ -42004,18 +42008,21 @@ class Catalog {
     } else if (isValidExplicitDest(obj)) {
       openAction.set("dest", obj);
     }
-    return util_shadow(this, "openAction", openAction.size ? openAction : null);
+    return shadow(this, "openAction", openAction.size ? openAction : null);
   }
   get attachments() {
     const obj = this.#catDict.get("Names");
     let attachments = null;
     if (obj instanceof Dict && obj.has("EmbeddedFiles")) {
       const nameTree = new NameTree(obj.getRaw("EmbeddedFiles"), this.xref);
-      for (const [key, value] of nameTree.getAll()) {
-        (attachments ??= new Map()).set(stringToPDFString(key, true), new FileSpec(value).serializable);
+      for (const [key, [value, ref]] of nameTree.getAll(false, true)) {
+        (attachments ??= new Map()).set(stringToPDFString(key, true), {
+          ...new FileSpec(value).serializable,
+          ref
+        });
       }
     }
-    return util_shadow(this, "attachments", attachments);
+    return shadow(this, "attachments", attachments);
   }
   #attachmentContentByName(id) {
     const obj = this.#catDict.get("Names");
@@ -42068,7 +42075,7 @@ class Catalog {
         }
       }
     }
-    return util_shadow(this, "xfaImages", xfaImages);
+    return shadow(this, "xfaImages", xfaImages);
   }
   #collectJavaScript() {
     const obj = this.#catDict.get("Names");
@@ -42109,7 +42116,7 @@ class Catalog {
         actions.getOrInsertComputed(key, makeArr).push(val);
       }
     }
-    return util_shadow(this, "jsActions", actions);
+    return shadow(this, "jsActions", actions);
   }
   async cleanup(manuallyTriggered = false) {
     clearGlobalCaches();
@@ -42419,11 +42426,11 @@ class Catalog {
           tryConvertEncoding: true
         });
         if (absoluteUrl) {
-          return util_shadow(this, "baseUrl", absoluteUrl.href);
+          return shadow(this, "baseUrl", absoluteUrl.href);
         }
       }
     }
-    return util_shadow(this, "baseUrl", this.pdfManager.docBaseUrl);
+    return shadow(this, "baseUrl", this.pdfManager.docBaseUrl);
   }
   static #getDestFromStructElement(xref, seRef) {
     const seDict = xref.fetchIfRef(seRef);
@@ -42743,7 +42750,7 @@ class ExtendedCatalog extends Catalog {
     if (!structTreeRoot instanceof Dict) {
       return null;
     }
-    return util_shadow(this, "structTreeRootObject", structTreeRoot);
+    return shadow(this, "structTreeRootObject", structTreeRoot);
   }
   convertString(str, type) {
     try {
@@ -42939,7 +42946,7 @@ class ExtendedCatalog extends Catalog {
     if (this.structTreeRootObject && this.structTreeRootObject instanceof Dict && this.structTreeRootObject.has("K")) {
       structureTree = this.getTreeElement(this.structTreeRootObject.get("K"), null, this.structTreeRootObject.getRaw("K"));
     }
-    return util_shadow(this, "structureTree", structureTree);
+    return shadow(this, "structureTree", structureTree);
   }
   getFieldValueStr(fontObj, key) {
     const value = fontObj.get(key);
@@ -43118,7 +43125,7 @@ class ExtendedCatalog extends Catalog {
   }
   get fonts() {
     const fonts = this.collectFonts();
-    return util_shadow(this, "fonts", fonts && fonts.length > 0 ? fonts : null);
+    return shadow(this, "fonts", fonts && fonts.length > 0 ? fonts : null);
   }
 }
 
@@ -43744,10 +43751,10 @@ function getBBox(data) {
 }
 class HTMLResult {
   static get FAILURE() {
-    return util_shadow(this, "FAILURE", new HTMLResult(false, null, null, null));
+    return shadow(this, "FAILURE", new HTMLResult(false, null, null, null));
   }
   static get EMPTY() {
-    return util_shadow(this, "EMPTY", new HTMLResult(true, null, null, null));
+    return shadow(this, "EMPTY", new HTMLResult(true, null, null, null));
   }
   constructor(success, html, bbox, breakNode) {
     this.success = success;
@@ -44518,7 +44525,7 @@ class XFAObject {
         attributes.add(name);
       }
     }
-    return util_shadow(this, _attributeNames, proto._attributes);
+    return shadow(this, _attributeNames, proto._attributes);
   }
   [$isDescendent](parent) {
     let node = this;
@@ -44767,7 +44774,7 @@ class XFAObject {
       try {
         clone[$symbol] = this[$symbol];
       } catch {
-        util_shadow(clone, $symbol, this[$symbol]);
+        shadow(clone, $symbol, this[$symbol]);
       }
     }
     clone[$uid] = `${clone[$nodeName]}${uid++}`;
@@ -51537,7 +51544,7 @@ class EquateRange extends XFAObject {
       }
       ranges.push(range);
     }
-    return util_shadow(this, "unicodeRange", ranges);
+    return shadow(this, "unicodeRange", ranges);
   }
 }
 class Exclude extends ContentObject {
@@ -56505,7 +56512,7 @@ class ButtonWidgetAnnotation extends WidgetAnnotation {
     dict.setIfName("Type", "FallbackType");
     dict.setIfName("Subtype", "FallbackType");
     dict.setIfName("Encoding", "ZapfDingbatsEncoding");
-    return util_shadow(this, "fallbackFontDict", dict);
+    return shadow(this, "fallbackFontDict", dict);
   }
 }
 class ChoiceWidgetAnnotation extends WidgetAnnotation {
@@ -58001,10 +58008,10 @@ class SoundAnnotation extends MediaAnnotation {
 
 const PARAMS = {
   get r() {
-    return util_shadow(this, "r", new Uint8Array([7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21]));
+    return shadow(this, "r", new Uint8Array([7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21]));
   },
   get k() {
-    return util_shadow(this, "k", new Int32Array([-680876936, -389564586, 606105819, -1044525330, -176418897, 1200080426, -1473231341, -45705983, 1770035416, -1958414417, -42063, -1990404162, 1804603682, -40341101, -1502002290, 1236535329, -165796510, -1069501632, 643717713, -373897302, -701558691, 38016083, -660478335, -405537848, 568446438, -1019803690, -187363961, 1163531501, -1444681467, -51403784, 1735328473, -1926607734, -378558, -2022574463, 1839030562, -35309556, -1530992060, 1272893353, -155497632, -1094730640, 681279174, -358537222, -722521979, 76029189, -640364487, -421815835, 530742520, -995338651, -198630844, 1126891415, -1416354905, -57434055, 1700485571, -1894986606, -1051523, -2054922799, 1873313359, -30611744, -1560198380, 1309151649, -145523070, -1120210379, 718787259, -343485551]));
+    return shadow(this, "k", new Int32Array([-680876936, -389564586, 606105819, -1044525330, -176418897, 1200080426, -1473231341, -45705983, 1770035416, -1958414417, -42063, -1990404162, 1804603682, -40341101, -1502002290, 1236535329, -165796510, -1069501632, 643717713, -373897302, -701558691, 38016083, -660478335, -405537848, 568446438, -1019803690, -187363961, 1163531501, -1444681467, -51403784, 1735328473, -1926607734, -378558, -2022574463, 1839030562, -35309556, -1530992060, 1272893353, -155497632, -1094730640, 681279174, -358537222, -722521979, 76029189, -640364487, -421815835, 530742520, -995338651, -198630844, 1126891415, -1416354905, -57434055, 1700485571, -1894986606, -1051523, -2054922799, 1873313359, -30611744, -1560198380, 1309151649, -145523070, -1120210379, 718787259, -343485551]));
   }
 };
 function calculateMD5(data, offset, length) {
@@ -58347,7 +58354,7 @@ class Word64 {
 }
 const calculate_sha_other_PARAMS = {
   get k() {
-    return util_shadow(this, "k", [new Word64(0x428a2f98, 0xd728ae22), new Word64(0x71374491, 0x23ef65cd), new Word64(0xb5c0fbcf, 0xec4d3b2f), new Word64(0xe9b5dba5, 0x8189dbbc), new Word64(0x3956c25b, 0xf348b538), new Word64(0x59f111f1, 0xb605d019), new Word64(0x923f82a4, 0xaf194f9b), new Word64(0xab1c5ed5, 0xda6d8118), new Word64(0xd807aa98, 0xa3030242), new Word64(0x12835b01, 0x45706fbe), new Word64(0x243185be, 0x4ee4b28c), new Word64(0x550c7dc3, 0xd5ffb4e2), new Word64(0x72be5d74, 0xf27b896f), new Word64(0x80deb1fe, 0x3b1696b1), new Word64(0x9bdc06a7, 0x25c71235), new Word64(0xc19bf174, 0xcf692694), new Word64(0xe49b69c1, 0x9ef14ad2), new Word64(0xefbe4786, 0x384f25e3), new Word64(0x0fc19dc6, 0x8b8cd5b5), new Word64(0x240ca1cc, 0x77ac9c65), new Word64(0x2de92c6f, 0x592b0275), new Word64(0x4a7484aa, 0x6ea6e483), new Word64(0x5cb0a9dc, 0xbd41fbd4), new Word64(0x76f988da, 0x831153b5), new Word64(0x983e5152, 0xee66dfab), new Word64(0xa831c66d, 0x2db43210), new Word64(0xb00327c8, 0x98fb213f), new Word64(0xbf597fc7, 0xbeef0ee4), new Word64(0xc6e00bf3, 0x3da88fc2), new Word64(0xd5a79147, 0x930aa725), new Word64(0x06ca6351, 0xe003826f), new Word64(0x14292967, 0x0a0e6e70), new Word64(0x27b70a85, 0x46d22ffc), new Word64(0x2e1b2138, 0x5c26c926), new Word64(0x4d2c6dfc, 0x5ac42aed), new Word64(0x53380d13, 0x9d95b3df), new Word64(0x650a7354, 0x8baf63de), new Word64(0x766a0abb, 0x3c77b2a8), new Word64(0x81c2c92e, 0x47edaee6), new Word64(0x92722c85, 0x1482353b), new Word64(0xa2bfe8a1, 0x4cf10364), new Word64(0xa81a664b, 0xbc423001), new Word64(0xc24b8b70, 0xd0f89791), new Word64(0xc76c51a3, 0x0654be30), new Word64(0xd192e819, 0xd6ef5218), new Word64(0xd6990624, 0x5565a910), new Word64(0xf40e3585, 0x5771202a), new Word64(0x106aa070, 0x32bbd1b8), new Word64(0x19a4c116, 0xb8d2d0c8), new Word64(0x1e376c08, 0x5141ab53), new Word64(0x2748774c, 0xdf8eeb99), new Word64(0x34b0bcb5, 0xe19b48a8), new Word64(0x391c0cb3, 0xc5c95a63), new Word64(0x4ed8aa4a, 0xe3418acb), new Word64(0x5b9cca4f, 0x7763e373), new Word64(0x682e6ff3, 0xd6b2b8a3), new Word64(0x748f82ee, 0x5defb2fc), new Word64(0x78a5636f, 0x43172f60), new Word64(0x84c87814, 0xa1f0ab72), new Word64(0x8cc70208, 0x1a6439ec), new Word64(0x90befffa, 0x23631e28), new Word64(0xa4506ceb, 0xde82bde9), new Word64(0xbef9a3f7, 0xb2c67915), new Word64(0xc67178f2, 0xe372532b), new Word64(0xca273ece, 0xea26619c), new Word64(0xd186b8c7, 0x21c0c207), new Word64(0xeada7dd6, 0xcde0eb1e), new Word64(0xf57d4f7f, 0xee6ed178), new Word64(0x06f067aa, 0x72176fba), new Word64(0x0a637dc5, 0xa2c898a6), new Word64(0x113f9804, 0xbef90dae), new Word64(0x1b710b35, 0x131c471b), new Word64(0x28db77f5, 0x23047d84), new Word64(0x32caab7b, 0x40c72493), new Word64(0x3c9ebe0a, 0x15c9bebc), new Word64(0x431d67c4, 0x9c100d4c), new Word64(0x4cc5d4be, 0xcb3e42b6), new Word64(0x597f299c, 0xfc657e2a), new Word64(0x5fcb6fab, 0x3ad6faec), new Word64(0x6c44198c, 0x4a475817)]);
+    return shadow(this, "k", [new Word64(0x428a2f98, 0xd728ae22), new Word64(0x71374491, 0x23ef65cd), new Word64(0xb5c0fbcf, 0xec4d3b2f), new Word64(0xe9b5dba5, 0x8189dbbc), new Word64(0x3956c25b, 0xf348b538), new Word64(0x59f111f1, 0xb605d019), new Word64(0x923f82a4, 0xaf194f9b), new Word64(0xab1c5ed5, 0xda6d8118), new Word64(0xd807aa98, 0xa3030242), new Word64(0x12835b01, 0x45706fbe), new Word64(0x243185be, 0x4ee4b28c), new Word64(0x550c7dc3, 0xd5ffb4e2), new Word64(0x72be5d74, 0xf27b896f), new Word64(0x80deb1fe, 0x3b1696b1), new Word64(0x9bdc06a7, 0x25c71235), new Word64(0xc19bf174, 0xcf692694), new Word64(0xe49b69c1, 0x9ef14ad2), new Word64(0xefbe4786, 0x384f25e3), new Word64(0x0fc19dc6, 0x8b8cd5b5), new Word64(0x240ca1cc, 0x77ac9c65), new Word64(0x2de92c6f, 0x592b0275), new Word64(0x4a7484aa, 0x6ea6e483), new Word64(0x5cb0a9dc, 0xbd41fbd4), new Word64(0x76f988da, 0x831153b5), new Word64(0x983e5152, 0xee66dfab), new Word64(0xa831c66d, 0x2db43210), new Word64(0xb00327c8, 0x98fb213f), new Word64(0xbf597fc7, 0xbeef0ee4), new Word64(0xc6e00bf3, 0x3da88fc2), new Word64(0xd5a79147, 0x930aa725), new Word64(0x06ca6351, 0xe003826f), new Word64(0x14292967, 0x0a0e6e70), new Word64(0x27b70a85, 0x46d22ffc), new Word64(0x2e1b2138, 0x5c26c926), new Word64(0x4d2c6dfc, 0x5ac42aed), new Word64(0x53380d13, 0x9d95b3df), new Word64(0x650a7354, 0x8baf63de), new Word64(0x766a0abb, 0x3c77b2a8), new Word64(0x81c2c92e, 0x47edaee6), new Word64(0x92722c85, 0x1482353b), new Word64(0xa2bfe8a1, 0x4cf10364), new Word64(0xa81a664b, 0xbc423001), new Word64(0xc24b8b70, 0xd0f89791), new Word64(0xc76c51a3, 0x0654be30), new Word64(0xd192e819, 0xd6ef5218), new Word64(0xd6990624, 0x5565a910), new Word64(0xf40e3585, 0x5771202a), new Word64(0x106aa070, 0x32bbd1b8), new Word64(0x19a4c116, 0xb8d2d0c8), new Word64(0x1e376c08, 0x5141ab53), new Word64(0x2748774c, 0xdf8eeb99), new Word64(0x34b0bcb5, 0xe19b48a8), new Word64(0x391c0cb3, 0xc5c95a63), new Word64(0x4ed8aa4a, 0xe3418acb), new Word64(0x5b9cca4f, 0x7763e373), new Word64(0x682e6ff3, 0xd6b2b8a3), new Word64(0x748f82ee, 0x5defb2fc), new Word64(0x78a5636f, 0x43172f60), new Word64(0x84c87814, 0xa1f0ab72), new Word64(0x8cc70208, 0x1a6439ec), new Word64(0x90befffa, 0x23631e28), new Word64(0xa4506ceb, 0xde82bde9), new Word64(0xbef9a3f7, 0xb2c67915), new Word64(0xc67178f2, 0xe372532b), new Word64(0xca273ece, 0xea26619c), new Word64(0xd186b8c7, 0x21c0c207), new Word64(0xeada7dd6, 0xcde0eb1e), new Word64(0xf57d4f7f, 0xee6ed178), new Word64(0x06f067aa, 0x72176fba), new Word64(0x0a637dc5, 0xa2c898a6), new Word64(0x113f9804, 0xbef90dae), new Word64(0x1b710b35, 0x131c471b), new Word64(0x28db77f5, 0x23047d84), new Word64(0x32caab7b, 0x40c72493), new Word64(0x3c9ebe0a, 0x15c9bebc), new Word64(0x431d67c4, 0x9c100d4c), new Word64(0x4cc5d4be, 0xcb3e42b6), new Word64(0x597f299c, 0xfc657e2a), new Word64(0x5fcb6fab, 0x3ad6faec), new Word64(0x6c44198c, 0x4a475817)]);
   }
 };
 function ch(result, x, y, z, tmp) {
@@ -58551,7 +58558,7 @@ function calculateSHA384(data, offset, length) {
 
 const calculate_sha256_PARAMS = {
   get k() {
-    return util_shadow(this, "k", [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+    return shadow(this, "k", [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
   }
 };
 function rotr(x, n) {
@@ -59232,7 +59239,7 @@ function utf8PasswordToBytes(password) {
 class CipherTransformFactory {
   #fileId;
   static get _defaultPasswordBytes() {
-    return util_shadow(this, "_defaultPasswordBytes", new Uint8Array([0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08, 0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a]));
+    return shadow(this, "_defaultPasswordBytes", new Uint8Array([0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08, 0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a]));
   }
   #createEncryptionKey20(revision, password, ownerPassword, ownerValidationSalt, ownerKeySalt, uBytes, userPassword, userValidationSalt, userKeySalt, ownerEncryption, userEncryption, perms) {
     if (password) {
@@ -60390,7 +60397,7 @@ class Page {
   }
   get resources() {
     const resources = this.#getInheritableProperty("Resources");
-    return util_shadow(this, "resources", resources instanceof Dict ? resources : Dict.empty);
+    return shadow(this, "resources", resources instanceof Dict ? resources : Dict.empty);
   }
   getBoundingBox(name) {
     if (this.xfaData) {
@@ -60406,14 +60413,14 @@ class Page {
     return null;
   }
   get mediaBox() {
-    return util_shadow(this, "mediaBox", this.getBoundingBox("MediaBox") || LETTER_SIZE_MEDIABOX);
+    return shadow(this, "mediaBox", this.getBoundingBox("MediaBox") || LETTER_SIZE_MEDIABOX);
   }
   get cropBox() {
-    return util_shadow(this, "cropBox", this.getBoundingBox("CropBox") || this.mediaBox);
+    return shadow(this, "cropBox", this.getBoundingBox("CropBox") || this.mediaBox);
   }
   get userUnit() {
     const obj = this.pageDict.get("UserUnit");
-    return util_shadow(this, "userUnit", typeof obj === "number" && obj > 0 ? obj : 1.0);
+    return shadow(this, "userUnit", typeof obj === "number" && obj > 0 ? obj : 1.0);
   }
   get view() {
     const {
@@ -60423,11 +60430,11 @@ class Page {
     if (cropBox !== mediaBox && !isArrayEqual(cropBox, mediaBox)) {
       const box = Util.intersect(cropBox, mediaBox);
       if (box && box[2] - box[0] > 0 && box[3] - box[1] > 0) {
-        return util_shadow(this, "view", box);
+        return shadow(this, "view", box);
       }
       warn("Empty /CropBox and /MediaBox intersection.");
     }
-    return util_shadow(this, "view", mediaBox);
+    return shadow(this, "view", mediaBox);
   }
   get rotate() {
     let rotate = this.#getInheritableProperty("Rotate") || 0;
@@ -60438,7 +60445,7 @@ class Page {
     } else if (rotate < 0) {
       rotate = (rotate % 360 + 360) % 360;
     }
-    return util_shadow(this, "rotate", rotate);
+    return shadow(this, "rotate", rotate);
   }
   #onSubStreamError(reason, objId) {
     if (this.evaluatorOptions.ignoreErrors) {
@@ -60478,7 +60485,7 @@ class Page {
     return new NullStream();
   }
   get xfaData() {
-    return util_shadow(this, "xfaData", this.xfaFactory ? {
+    return shadow(this, "xfaData", this.xfaFactory ? {
       bbox: this.xfaFactory.getBoundingBox(this.pageIndex)
     } : null);
   }
@@ -60824,7 +60831,7 @@ class Page {
   }
   get annotations() {
     const annots = this.#getInheritableProperty("Annots");
-    return util_shadow(this, "annotations", Array.isArray(annots) ? annots : []);
+    return shadow(this, "annotations", Array.isArray(annots) ? annots : []);
   }
   get _parsedAnnotations() {
     const promise = this.pdfManager.ensure(this, "annotations").then(async annots => {
@@ -60867,7 +60874,7 @@ class Page {
       }
       return sortedAnnotations;
     });
-    return util_shadow(this, "_parsedAnnotations", promise);
+    return shadow(this, "_parsedAnnotations", promise);
   }
   get _parsedAnnotationsUnsorted() {
     const promise = this.pdfManager.ensure(this, "annotations").then(async annots => {
@@ -60888,11 +60895,11 @@ class Page {
       }
       return await Promise.all(annotationPromises);
     });
-    return util_shadow(this, "_parsedAnnotationsUnsorted", promise);
+    return shadow(this, "_parsedAnnotationsUnsorted", promise);
   }
   get jsActions() {
     const actions = collectActions(this.xref, this.pageDict, PageActionEventType);
-    return util_shadow(this, "jsActions", actions);
+    return shadow(this, "jsActions", actions);
   }
   async collectAnnotationsByType(handler, task, types, promises, annotationGlobals) {
     const {
@@ -61013,7 +61020,7 @@ class PDFDocument {
       }
       info(err);
     }
-    return util_shadow(this, "linearization", linearization);
+    return shadow(this, "linearization", linearization);
   }
   get startXRef() {
     const stream = this.stream;
@@ -61059,7 +61066,7 @@ class PDFDocument {
         }
       }
     }
-    return util_shadow(this, "startXRef", startXRef);
+    return shadow(this, "startXRef", startXRef);
   }
   checkHeader() {
     const stream = this.stream;
@@ -61094,7 +61101,7 @@ class PDFDocument {
     } else {
       num = this.catalog.numPages;
     }
-    return util_shadow(this, "numPages", num);
+    return shadow(this, "numPages", num);
   }
   #hasOnlyDocumentSignatures(fields, recursionDepth = 0) {
     const RECURSION_LIMIT = 10;
@@ -61161,7 +61168,7 @@ class PDFDocument {
   get xfaDatasets() {
     const streams = this._xfaStreams;
     if (!streams) {
-      return util_shadow(this, "xfaDatasets", null);
+      return shadow(this, "xfaDatasets", null);
     }
     for (const key of ["datasets", "xdp:xdp"]) {
       const stream = streams.get(key);
@@ -61173,13 +61180,13 @@ class PDFDocument {
         const data = {
           [key]: str
         };
-        return util_shadow(this, "xfaDatasets", new DatasetReader(data));
+        return shadow(this, "xfaDatasets", new DatasetReader(data));
       } catch {
         warn("XFA - Invalid utf-8 string.");
         break;
       }
     }
-    return util_shadow(this, "xfaDatasets", null);
+    return shadow(this, "xfaDatasets", null);
   }
   get xfaData() {
     const streams = this._xfaStreams;
@@ -61205,7 +61212,7 @@ class PDFDocument {
     if (this.pdfManager.enableXfa && this.catalog.needsRendering && this.formInfo.hasXfa && !this.formInfo.hasAcroForm) {
       data = this.xfaData;
     }
-    return util_shadow(this, "xfaFactory", data ? new XFAFactory(data) : null);
+    return shadow(this, "xfaFactory", data ? new XFAFactory(data) : null);
   }
   get isPureXfa() {
     return this.xfaFactory ? this.xfaFactory.isValid() : false;
@@ -61357,7 +61364,7 @@ class PDFDocument {
       acroForm
     } = this.catalog;
     if (!acroForm) {
-      return util_shadow(this, "formInfo", formInfo);
+      return shadow(this, "formInfo", formInfo);
     }
     try {
       const fields = acroForm.get("Fields");
@@ -61376,7 +61383,7 @@ class PDFDocument {
       }
       warn(`Cannot fetch form information: "${ex}".`);
     }
-    return util_shadow(this, "formInfo", formInfo);
+    return shadow(this, "formInfo", formInfo);
   }
   get documentInfo() {
     const {
@@ -61404,7 +61411,7 @@ class PDFDocument {
       info("The document information dictionary is invalid.");
     }
     if (!(infoDict instanceof Dict)) {
-      return util_shadow(this, "documentInfo", docInfo);
+      return shadow(this, "documentInfo", docInfo);
     }
     for (const [key, value] of infoDict) {
       switch (key) {
@@ -61450,7 +61457,7 @@ class PDFDocument {
       }
       warn(`Bad value, for key "${key}", in Info: ${value}.`);
     }
-    return util_shadow(this, "documentInfo", docInfo);
+    return shadow(this, "documentInfo", docInfo);
   }
   get fingerprints() {
     const FINGERPRINT_FIRST_BYTES = 1024;
@@ -61468,7 +61475,7 @@ class PDFDocument {
     } else {
       hashOriginal = calculateMD5(this.stream.getByteRange(0, FINGERPRINT_FIRST_BYTES), 0, FINGERPRINT_FIRST_BYTES);
     }
-    return util_shadow(this, "fingerprints", [hashOriginal.toHex(), hashModified?.toHex() ?? null]);
+    return shadow(this, "fingerprints", [hashOriginal.toHex(), hashModified?.toHex() ?? null]);
   }
   async #getLinearizationPage(pageIndex) {
     const {
@@ -61727,7 +61734,7 @@ class PDFDocument {
         orphanFields
       };
     });
-    return util_shadow(this, "fieldObjects", promise);
+    return shadow(this, "fieldObjects", promise);
   }
   async #collectSignatureFields(fields, out, visitedRefs) {
     if (!Array.isArray(fields)) {
@@ -61870,7 +61877,7 @@ class PDFDocument {
       this.#signatureData = signatureData;
       return metadata.length ? metadata : null;
     });
-    return util_shadow(this, "signatures", promise);
+    return shadow(this, "signatures", promise);
   }
   async getSignatureData(id) {
     await this.signatures;
@@ -61899,12 +61906,12 @@ class PDFDocument {
       }
       return false;
     });
-    return util_shadow(this, "hasJSActions", promise);
+    return shadow(this, "hasJSActions", promise);
   }
   get calculationOrderIds() {
     const calculationOrder = this.catalog.acroForm?.get("CO");
     if (!Array.isArray(calculationOrder) || calculationOrder.length === 0) {
-      return util_shadow(this, "calculationOrderIds", null);
+      return shadow(this, "calculationOrderIds", null);
     }
     const ids = [];
     for (const id of calculationOrder) {
@@ -61912,10 +61919,10 @@ class PDFDocument {
         ids.push(id.toString());
       }
     }
-    return util_shadow(this, "calculationOrderIds", ids.length ? ids : null);
+    return shadow(this, "calculationOrderIds", ids.length ? ids : null);
   }
   get annotationGlobals() {
-    return util_shadow(this, "annotationGlobals", AnnotationFactory.createGlobals(this.pdfManager));
+    return shadow(this, "annotationGlobals", AnnotationFactory.createGlobals(this.pdfManager));
   }
   async toJSObject(value, firstCall = true) {
     throw new Error("Not implemented: toJSObject");
@@ -61926,13 +61933,13 @@ class ExtendedPDFDocument extends PDFDocument {
     super(pdfManager, arg);
   }
   get encryptionDictionary() {
-    return util_shadow(this, "encryptionDictionary", this.xref.getEncryptionDictionary());
+    return shadow(this, "encryptionDictionary", this.xref.getEncryptionDictionary());
   }
   get structureTree() {
-    return util_shadow(this, "structureTree", this.catalog.structureTree);
+    return shadow(this, "structureTree", this.catalog.structureTree);
   }
   get fonts() {
-    return util_shadow(this, "fonts", this.catalog.fonts);
+    return shadow(this, "fonts", this.catalog.fonts);
   }
 }
 
