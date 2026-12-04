@@ -1,9 +1,10 @@
 import { MouseEvent } from 'react';
-import { TreeBboxSelectionMode } from '../../enums/treeBboxSelectionMode';
+import { TreeBboxSelectionMode, ReadingOrderMode } from '../../enums/treeBboxSelectionMode';
 import './bbox.scss';
 export interface IBbox {
     location: (number | string)[];
     id: string;
+    readingOrder?: PageReadingOrderItem;
     isVisible?: boolean;
     isSelectable?: boolean;
     source?: string;
@@ -16,6 +17,19 @@ export interface IBbox {
     contentItemPath?: number[];
     subOperatorIndex?: number | '*';
     area?: number;
+}
+export interface ReadingOrderItem {
+    id: string;
+    order: number;
+    name: string;
+}
+export interface ReadingOrder {
+    order: ReadingOrderItem[];
+    mode: ReadingOrderMode[];
+}
+export type ReadingOrderById = ReadonlyMap<string, ReadingOrderItem>;
+export interface PageReadingOrderItem extends ReadingOrderItem {
+    location: IBbox['location'];
 }
 export interface IMcidItem {
     mcid: number;
@@ -39,6 +53,10 @@ export interface IColorScheme {
     backgroundRelated?: string;
     backgroundStructured?: string;
     backgroundSelectedStructured?: string;
+    backgroundReadingOrder?: string;
+    borderReadingOrder?: string;
+    readingOrderHover?: string;
+    readingOrderSelected?: string;
 }
 interface IBboxProps {
     bbox: IBbox;
@@ -54,6 +72,7 @@ interface IBboxProps {
         height?: number;
         width?: number;
     };
+    readingOrderMode?: ReadingOrderMode[];
 }
 export interface IRenderBboxProps {
     left: string;

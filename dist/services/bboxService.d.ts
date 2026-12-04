@@ -1,6 +1,6 @@
 import { IBboxLocation } from '../index';
 import { AnyObject, OrNull } from '../types/generics';
-import { IBbox, TreeElementBbox } from '../components/bbox/Bbox';
+import { IBbox, PageReadingOrderItem, ReadingOrderById, TreeElementBbox } from '../components/bbox/Bbox';
 export type CustomBBox = {
     id: string;
     page: number;
@@ -33,3 +33,4 @@ export declare const rotatePoint: (rotateAngle: number, point: number[], viewpor
 export declare const activeBboxInViewport: () => boolean;
 export declare const scrollToActiveBbox: (force?: boolean) => void;
 export declare const getLocationByContentItemPath: (contentItemPath: number[], nMcidData: AnyObject, left: number, bottom: number) => any[];
+export declare function getPageReadingOrder(readingOrderById: ReadingOrderById, bboxes: IBbox[]): PageReadingOrderItem[];

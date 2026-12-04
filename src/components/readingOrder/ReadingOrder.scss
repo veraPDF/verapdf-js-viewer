@@ -1,0 +1,28 @@
+.reading-order-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.reading-order-line {
+    stroke: #6d6d6d;
+    stroke-width: 1;
+    fill: none;
+}
+
+.reading-order-marker circle {
+    fill: #6d6d6d;
+}
+
+.reading-order-marker_selected circle {
+    stroke: #fff;
+    stroke-width: 1.5px;
+}
+
+.reading-order-marker text {
+    fill: #fff;
+    font-weight: 500;
+}
