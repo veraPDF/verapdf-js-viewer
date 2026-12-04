@@ -2,7 +2,14 @@ import _ from 'lodash';
 
 import { IBboxLocation } from '../index';
 import { AnyObject, OrNull } from '../types/generics';
-import { IBbox, IMcidItem, IAnnotItem, TreeElementBbox } from '../components/bbox/Bbox';
+import {
+  IBbox,
+  IMcidItem,
+  IAnnotItem,
+  PageReadingOrderItem,
+  ReadingOrderById,
+  TreeElementBbox,
+} from '../components/bbox/Bbox';
 
 export type CustomBBox = {
   id: string;
@@ -831,3 +838,13 @@ export const getLocationByContentItemPath = (
     return [0, 0, 0, 0];
   }
 };
+
+export function getPageReadingOrder(readingOrderById: ReadingOrderById, bboxes: IBbox[]): PageReadingOrderItem[] {
+  return bboxes
+    .flatMap((bbox) => {
+      const item = readingOrderById.get(bbox.id);
+      return item ? [{ ...item, location: bbox.location }] : [];
+    })
+    .sort((a, b) => a.order - b.order)
+    .map((item, index) => ({ ...item, order: index + 1 }));
+}

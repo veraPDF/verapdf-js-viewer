@@ -24,6 +24,12 @@ var TreeBboxSelectionMode;
     TreeBboxSelectionMode["SELECTED"] = "SELECTED";
     TreeBboxSelectionMode["SELECTED_WITH_KIDS"] = "SELECTED_WITH_KIDS";
 })(TreeBboxSelectionMode || (TreeBboxSelectionMode = {}));
+var ReadingOrderMode;
+(function (ReadingOrderMode) {
+    ReadingOrderMode["SHOW_BBOXES"] = "SHOW_BBOXES";
+    ReadingOrderMode["SHOW_TAGS"] = "SHOW_TAGS";
+    ReadingOrderMode["SHOW_ORDER"] = "SHOW_ORDER";
+})(ReadingOrderMode || (ReadingOrderMode = {}));
 
 const groupChildren = (children) => {
     var _a, _b, _c;
@@ -785,6 +791,15 @@ const getLocationByContentItemPath = (contentItemPath, nMcidData, left, bottom) 
         return [0, 0, 0, 0];
     }
 };
+function getPageReadingOrder(readingOrderById, bboxes) {
+    return bboxes
+        .flatMap((bbox) => {
+        const item = readingOrderById.get(bbox.id);
+        return item ? [{ ...item, location: bbox.location }] : [];
+    })
+        .sort((a, b) => a.order - b.order)
+        .map((item, index) => ({ ...item, order: index + 1 }));
+}
 
 const WARNING_CODES = {
     BBOX_OUT_OF_THE_PAGE_VIEWPORT: 'BBOX_OUT_OF_THE_PAGE_VIEWPORT',
@@ -823,6 +838,9 @@ const bboxBorder = 'grey';
 const bboxRelatedBorder = 'rgba(255,176,0,0.5)';
 const bboxStructuredBorder = 'rgba(255,255,255,0)';
 const bboxSelectedStructuredBorder = 'rgba(255,122,0,1)';
+const bboxReadingOrderBorder = 'rgba(57, 105, 226, 0.88)';
+const bboxReadingOrderHover = 'rgb(57, 105, 226)';
+const bboxReadingOrderBg = 'rgba(57, 105, 226, 0.58)';
 const bboxBorderHover$1 = 'orangered';
 const bboxStructuredBorderHover = 'rgba(255,122,0,1)';
 const bboxBg = 'rgba(255,255,255,0)';
@@ -830,7 +848,11 @@ const bboxBgSelected = 'rgba(255,69,0,0.5)';
 const bboxBgRelated = 'rgba(255,176,0,0.3)';
 const bboxBgStructured = 'rgba(255,255,255,0)';
 const bboxBgSelectedStructured = 'rgba(255,100,0,0.4)';
-const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDiv", componentId: "-d59wxb" }) `
+const bboxBorderWidth = 2;
+const bboxLabelLineHeight = 14;
+const bboxLabelVerticalPadding = 1;
+const bboxLabelHeight = bboxLabelLineHeight + bboxLabelVerticalPadding * 2;
+const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDiv", componentId: "-1jqx3qg" }) `
   mix-blend-mode: normal;
   left: ${(props) => props.left};
   bottom: ${(props) => props.bottom};
@@ -865,11 +887,43 @@ const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDi
   &.pdf-bbox_structured_selected_multiple {
     background-color: ${(props) => (props.colorScheme && props.colorScheme.background) || bboxBg};
   }
+  &.pdf-box_reading-order {
+    &:hover {
+      border-color: ${(props) => (props.colorScheme && props.colorScheme.readingOrderHover) || bboxReadingOrderHover};
+      background-color: ${(props) => (props.colorScheme && props.colorScheme.backgroundReadingOrder) || bboxReadingOrderBg};
+    }
+    border-color: ${(props) => (props.colorScheme && props.colorScheme.borderReadingOrder) || bboxReadingOrderBorder};
+    &.pdf-bbox_selected {
+      border-color: ${(props) => (props.colorScheme && props.colorScheme.borderSelected) || bboxBorderHover$1};
+      background-color: ${(props) => (props.colorScheme && props.colorScheme.backgroundSelected) || bboxBgSelected};
+    }
+  }
   &.pdf-bbox_unselectable:not(.pdf-bbox_selected):hover {
     border-color: transparent;
     background-color: transparent;
     cursor: default;
     z-index: -1;
+  }
+`;
+const BboxLabel = styled__default["default"].span.withConfig({ displayName: "BboxLabel", componentId: "-8ulw9z" }) `
+  position: absolute;
+  left: ${(props) => props.left}px;
+  top: ${(props) => (props.insideTop ? '0' : 'auto')};
+  bottom: ${(props) => (props.insideTop ? 'auto' : '100%')};
+  box-sizing: border-box;
+  max-width: ${(props) => (props.maxWidth === undefined ? 'none' : `${props.maxWidth}px`)};
+  padding: ${bboxLabelVerticalPadding}px 4px;
+  border-radius: 2px 2px 0 0;
+  background-color: ${(props) => (props.colorScheme && props.colorScheme.borderReadingOrder) || bboxReadingOrderBorder};
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: ${bboxLabelLineHeight}px;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  cursor: ${(props) => (props.selectable ? 'pointer' : 'default')};
+  &:hover {
+    filter: brightness(1.15);
   }
 `;
 const clamp = (value, scale, { max, min = 0, offset = 0, } = {}) => {
@@ -878,25 +932,45 @@ const clamp = (value, scale, { max, min = 0, offset = 0, } = {}) => {
     return Math.min(Math.max((offset + +value) * scale, min), max);
 };
 const Bbox = (props) => {
-    const { bbox, disabled, selected, related, structured, scale, colorScheme, selectionMode, pageBorders, onClick } = props;
+    const { bbox, disabled, selected, related, structured, scale, colorScheme, selectionMode, pageBorders, onClick, readingOrderMode, } = props;
     const { renderBbox } = react.useContext(ViewerContext);
-    const [left, bottom, width, height, top] = react.useMemo(() => {
+    const [left, bottom, width, height, top, bboxLeft, labelTop] = react.useMemo(() => {
         const x0 = clamp(bbox.location[0], scale, { max: pageBorders.width });
         const y0 = clamp(bbox.location[1], scale, { max: pageBorders.height });
         const w = clamp(bbox.location[2], scale, { max: pageBorders.width, offset: +bbox.location[0] }) - x0;
-        if (bbox.location[3] === 'bottom')
-            return [`${x0}px`, '0', `${w}px`, 'auto', `calc(100% - ${y0}px)`];
+        if (bbox.location[3] === 'bottom') {
+            return [
+                `${x0}px`,
+                '0',
+                `${w}px`,
+                'auto',
+                `calc(100% - ${y0}px)`,
+                x0,
+                pageBorders.height === undefined ? Number.POSITIVE_INFINITY : pageBorders.height - y0,
+            ];
+        }
         if (bbox.location[3] === 'top')
-            return [`${x0}px`, `${y0}px`, `${w}px`, 'auto', '0'];
+            return [`${x0}px`, `${y0}px`, `${w}px`, 'auto', '0', x0, y0];
         const h = clamp(bbox.location[3], scale, { max: pageBorders.height, offset: +bbox.location[1] }) - y0;
-        return [`${x0}px`, `${y0}px`, `${w}px`, `${h}px`, 'auto'];
+        return [
+            `${x0}px`,
+            `${y0}px`,
+            `${w}px`,
+            `${h}px`,
+            'auto',
+            x0,
+            pageBorders.height === undefined ? Number.POSITIVE_INFINITY : pageBorders.height - y0 - h,
+        ];
     }, [bbox.location, scale, pageBorders.width, pageBorders.height]);
     const isSelected = react.useMemo(() => (selected ? ' pdf-bbox_selected' : ''), [selected]);
     const isRelated = react.useMemo(() => (related ? ' pdf-bbox_related' : ''), [related]);
     const isDisabled = react.useMemo(() => (disabled ? ' pdf-bbox_disabled' : ''), [disabled]);
     const isSelectable = react.useMemo(() => bbox.isSelectable !== false, [bbox.isSelectable]);
-    const isUnselectable = react.useMemo(() => (isSelectable ? '' : ' pdf-bbox_unselectable'), [isSelectable]);
+    const isReadingOrderActive = react.useMemo(() => Boolean(bbox.readingOrder && (readingOrderMode === null || readingOrderMode === void 0 ? void 0 : readingOrderMode.length)), [bbox.readingOrder, readingOrderMode]);
+    const isInteractive = react.useMemo(() => isSelectable || isReadingOrderActive, [isSelectable, isReadingOrderActive]);
+    const isUnselectable = react.useMemo(() => (isInteractive ? '' : ' pdf-bbox_unselectable'), [isInteractive]);
     const isStructured = react.useMemo(() => (structured ? ' pdf-bbox_structured' : ''), [structured]);
+    const isReadingOrder = react.useMemo(() => (readingOrderMode === null || readingOrderMode === void 0 ? void 0 : readingOrderMode.includes(ReadingOrderMode.SHOW_BBOXES)) && bbox.readingOrder ? ' pdf-box_reading-order' : '', [readingOrderMode, bbox.readingOrder]);
     const isStructuredSelected = react.useMemo(() => (structured && selected ? ' pdf-bbox_structured_selected' : ''), [structured, selected]);
     const isStructuredSelectedMultiple = react.useMemo(() => {
         if (structured && selected && selectionMode === TreeBboxSelectionMode.SELECTED_WITH_KIDS)
@@ -904,7 +978,21 @@ const Bbox = (props) => {
         else
             return '';
     }, [structured, selected, selectionMode]);
-    const handleClick = isSelectable ? onClick : (e) => e.stopPropagation();
+    const readingOrderLabel = react.useMemo(() => {
+        var _a;
+        if (readingOrderMode === null || readingOrderMode === void 0 ? void 0 : readingOrderMode.includes(ReadingOrderMode.SHOW_TAGS)) {
+            return (_a = bbox.readingOrder) === null || _a === void 0 ? void 0 : _a.name;
+        }
+        return undefined;
+    }, [readingOrderMode, bbox.readingOrder]);
+    const labelInsideTop = react.useMemo(() => labelTop < bboxLabelHeight + bboxBorderWidth, [labelTop, bboxLabelHeight, bboxBorderWidth]);
+    const labelLeft = react.useMemo(() => Math.max(-bboxBorderWidth, -bboxLeft), [bboxBorderWidth, bboxLeft]);
+    const labelMaxWidth = react.useMemo(() => {
+        return pageBorders.width === undefined ? undefined : Math.max(0, pageBorders.width - bboxLeft - labelLeft);
+    }, [pageBorders.width, bboxLeft, labelLeft]);
+    const handleClick = react.useMemo(() => {
+        return isInteractive ? onClick : (e) => e.stopPropagation();
+    }, [isInteractive, onClick]);
     if (renderBbox) {
         return renderBbox({
             left,
@@ -918,18 +1006,50 @@ const Bbox = (props) => {
             scale,
             selectionMode,
             structured,
-            selectable: isSelectable,
+            selectable: isInteractive,
             onClick: handleClick,
         });
     }
-    return (jsxRuntime.jsx(BboxDiv, { className: `pdf-bbox${isSelected}${isRelated}${isStructured}${isStructuredSelected}${isStructuredSelectedMultiple}${isDisabled}${isUnselectable}`, left: left, bottom: bottom, width: width, height: height, top: top, colorScheme: colorScheme || {}, title: bbox.bboxTitle, "aria-describedby": bbox.bboxTitle, onClick: handleClick }));
+    return (jsxRuntime.jsx(BboxDiv, { className: `pdf-bbox${isSelected}${isRelated}${isReadingOrder}${isStructured}${isStructuredSelected}${isStructuredSelectedMultiple}${isDisabled}${isUnselectable}`, left: left, bottom: bottom, width: width, height: height, top: top, colorScheme: colorScheme || {}, title: bbox.bboxTitle, "aria-describedby": bbox.bboxTitle, onClick: handleClick, children: readingOrderLabel ? (jsxRuntime.jsx(BboxLabel, { colorScheme: colorScheme, insideTop: labelInsideTop, left: labelLeft, maxWidth: labelMaxWidth, selectable: isInteractive, children: readingOrderLabel })) : null }));
 };
 var Bbox$1 = react.memo(Bbox);
+
+insertStyle(".reading-order-layer {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  pointer-events: none;\n}\n\n.reading-order-line {\n  stroke: #6d6d6d;\n  stroke-width: 1;\n  fill: none;\n}\n\n.reading-order-marker circle {\n  fill: #6d6d6d;\n}\n\n.reading-order-marker_selected circle {\n  stroke: #fff;\n  stroke-width: 1.5px;\n}\n\n.reading-order-marker text {\n  fill: #fff;\n  font-weight: 500;\n}");
+
+function ReadingOrderLayer({ items, selectedIds, viewport, rotation, pageScale, colorScheme, }) {
+    const [viewportX0, viewportY0, viewportX1, viewportY1] = rotateViewport(rotation, viewport);
+    const width = react.useMemo(() => viewportX1 - viewportX0, [viewportX1, viewportX0]);
+    const height = react.useMemo(() => viewportY1 - viewportY0, [viewportY1, viewportY0]);
+    const points = react.useMemo(() => [...items]
+        .sort((a, b) => a.order - b.order)
+        .map((item) => {
+        const [x, y, bboxWidth, bboxHeight] = item.location.map(Number);
+        return {
+            id: item.id,
+            order: item.order,
+            x: x + bboxWidth / 2,
+            y: height - y - bboxHeight / 2,
+        };
+    }), [items, height]);
+    const markerPoints = react.useMemo(() => [...points].sort((a, b) => {
+        const aSelected = selectedIds.has(a.id);
+        const bSelected = selectedIds.has(b.id);
+        if (aSelected !== bSelected)
+            return aSelected ? 1 : -1;
+        return b.order - a.order;
+    }), [points, selectedIds]);
+    return (jsxRuntime.jsxs("svg", { className: "reading-order-layer", viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", "aria-hidden": "true", children: [points.slice(0, -1).map((point, index) => {
+                const nextPoint = points[index + 1];
+                return (jsxRuntime.jsx("line", { x1: point.x, y1: point.y, x2: nextPoint.x, y2: nextPoint.y, className: "reading-order-line" }, `${point.id}-${nextPoint.id}`));
+            }), markerPoints.map((point) => (jsxRuntime.jsx("g", { className: `reading-order-marker${selectedIds.has(point.id) ? ' reading-order-marker_selected' : ''}`, children: jsxRuntime.jsxs("g", { transform: `translate(${point.x}, ${point.y})`, children: [jsxRuntime.jsx("circle", { r: 10 / pageScale, style: selectedIds.has(point.id)
+                                ? { fill: (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderSelected) || 'rgba(57, 105, 226, 0.95)' }
+                                : undefined }), jsxRuntime.jsx("text", { textAnchor: "middle", dominantBaseline: "central", fontSize: 10 / pageScale, children: point.order })] }) }, `${point.id}-${point.order}`)))] }));
+}
 
 insertStyle(".pdf-page .bbox-wrapper {\n  opacity: 0.75;\n  isolation: isolate;\n}\n.pdf-page {\n  position: relative;\n  background: #fff;\n  margin-top: 8px;\n  overflow: hidden;\n  -moz-box-shadow: 0 0 4px 2px #cccccc;\n  -webkit-box-shadow: 0 0 4px 2px #cccccc;\n  box-shadow: 0 0 4px 2px #cccccc;\n}\n.pdf-page_selected {\n  outline: orangered solid 2px;\n}");
 
 const bboxBorderHover = 'orangered';
-const StyledPdfPage = styled__default["default"].div.withConfig({ displayName: "StyledPdfPage", componentId: "-1bn9hgf" }) `
+const StyledPdfPage = styled__default["default"].div.withConfig({ displayName: "StyledPdfPage", componentId: "-1r5bcob" }) `
   margin-left: auto;
   margin-right: auto;
   height: ${(props) => (props.height ? props.height * props.scale + 'px' : 'fit-content')};
@@ -939,9 +1059,9 @@ const StyledPdfPage = styled__default["default"].div.withConfig({ displayName: "
   }
 `;
 const PdfPage = (props) => {
-    var _a, _b;
+    var _a, _b, _c;
     const { scrollInto } = react.useContext(ViewerContext);
-    const { treeElementsBboxes, customBbox, customBboxes, bboxList, scale = 1 } = props;
+    const { treeElementsBboxes, customBbox, customBboxes, bboxList, scale = 1, readingOrderMode } = props;
     const [page, setPage] = react.useState(null);
     const prevPageBboxes = reactUse.usePrevious({ page, treeElementsBboxes, customBbox, customBboxes });
     const intersectionRef = react.useRef(null);
@@ -1128,6 +1248,8 @@ const PdfPage = (props) => {
         setPageScale(scale);
     }, [pageViewport, scale, props.width, props.height]);
     const selectedBboxIds = react.useMemo(() => [...(!___default["default"].isNil(activeBboxId) ? [activeBboxId] : []), ...activeBboxIds], [activeBboxId, activeBboxIds]);
+    const isShowReadingOrderBbox = react.useMemo(() => (readingOrderMode === null || readingOrderMode === void 0 ? void 0 : readingOrderMode.includes(ReadingOrderMode.SHOW_BBOXES)) ||
+        (readingOrderMode === null || readingOrderMode === void 0 ? void 0 : readingOrderMode.includes(ReadingOrderMode.SHOW_TAGS)), [readingOrderMode]);
     const isBboxSelected = react.useCallback((bbox) => {
         if (!___default["default"].isNil(activeBboxIndex))
             return bbox.index === activeBboxIndex;
@@ -1155,24 +1277,34 @@ const PdfPage = (props) => {
             return true;
         if (bbox.hasOwnProperty('isVisible'))
             return !bbox.isVisible;
-        return !props.isTreeBboxesVisible;
-    }, [props.isTreeBboxesVisible]);
+        if (props.isTreeBboxesVisible)
+            return false;
+        const isReadingOrderVisible = bbox.readingOrder && isShowReadingOrderBbox;
+        return !isReadingOrderVisible;
+    }, [props.isTreeBboxesVisible, readingOrderMode, isShowReadingOrderBbox]);
+    const pageReadingOrder = react.useMemo(() => { var _a; return getPageReadingOrder((_a = props.readingOrderById) !== null && _a !== void 0 ? _a : new Map(), bboxesAll); }, [props.readingOrderById, bboxesAll]);
     const bboxes = react.useMemo(() => {
+        const readingOrderById = new Map(pageReadingOrder.map((item) => [item.id, item]));
+        const treeBboxes = bboxesAll.map((bbox) => {
+            const readingOrder = readingOrderById.get(bbox.id);
+            return readingOrder ? { ...bbox, readingOrder } : bbox;
+        });
         /*
           Sorting bboxes in descending order of area
           Note: if the area of error bbox equal to the area of structure bbox,
           then we assume that the structure bbox has a larger area
         */
-        return [...bboxesAll, ...cleanArray(bboxesErrors)].sort(({ location: locationAll }, { location: locationError }) => {
+        return [...treeBboxes, ...cleanArray(bboxesErrors)].sort(({ location: locationAll }, { location: locationError }) => {
             const getArea = (arr) => ___default["default"].round(+arr[2], 4) * ___default["default"].round(+arr[3], 4);
             const areaAll = locationAll ? getArea(locationAll) : 0;
             const areaError = locationError ? getArea(locationError) : 0;
             return areaAll < areaError ? 1 : areaAll > areaError ? -1 : 0;
         });
-    }, [bboxesErrors, bboxesAll]);
+    }, [bboxesErrors, bboxesAll, pageReadingOrder]);
     const activeBboxes = react.useMemo(() => bboxes.filter((bbox) => {
         return isBboxSelected(bbox);
     }), [bboxes, isBboxSelected]);
+    const selectedReadingOrderIds = react.useMemo(() => new Set(activeBboxes.map(({ id }) => id)), [activeBboxes]);
     react.useEffect(react.useCallback(() => {
         var _a;
         if (activeBboxes &&
@@ -1181,7 +1313,11 @@ const PdfPage = (props) => {
             (_a = props.onWarning) === null || _a === void 0 ? void 0 : _a.call(props, WARNING_CODES.BBOX_OUT_OF_THE_PAGE_VIEWPORT);
         }
     }, [activeBboxes, scale, props.page]), [activeBboxes]);
-    return (jsxRuntime.jsx("div", { className: "pdf-page-min-margin-wrapper", style: { margin: '0 15px' }, children: jsxRuntime.jsx(StyledPdfPage, { className: `pdf-page pdf-page_rendered${props.isPageSelected ? ' pdf-page_selected' : ''}`, "data-page": props.page, onClick: onPageClick, height: !isRendered ? props.height || props.defaultHeight : undefined, width: !isRendered ? props.width || props.defaultWidth : undefined, scale: pageScale, ref: intersectionRef, colorScheme: props.colorScheme || {}, children: loaded ? (jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [jsxRuntime.jsx(reactPdf.Page, { pageNumber: props.page, error: props.pageError, height: props.height, width: props.width, loading: props.pageLoading, inputRef: props.inputRef, renderAnnotationLayer: props.renderAnnotationLayer, renderForms: props.renderInteractiveForms, renderTextLayer: props.renderTextLayer, scale: props.scale, suspense: false, onLoadError: props.onPageLoadError, onLoadSuccess: onPageLoadSuccess, onRenderError: props.onPageRenderError, onRenderSuccess: onPageRenderSuccess, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, customTextRenderer: props.customTextRenderer }), isRendered ? (jsxRuntime.jsx("div", { className: "bbox-wrapper", children: bboxes.map((bbox, index) => (jsxRuntime.jsx(Bbox$1, { bbox: bbox, pageBorders: pageBorders, onClick: onBboxClick(bbox.index, bbox.id, bbox.source), disabled: isBboxDisabled(bbox), structured: isBboxStructured(bbox), selected: isBboxSelected(bbox), related: isBboxRelated(bbox), scale: pageScale, selectionMode: props.treeBboxSelectionMode, colorScheme: props.colorScheme }, index))) })) : null] })) : null }) }));
+    return (jsxRuntime.jsx("div", { className: "pdf-page-min-margin-wrapper", style: { margin: '0 15px' }, children: jsxRuntime.jsx(StyledPdfPage, { className: `pdf-page pdf-page_rendered${props.isPageSelected ? ' pdf-page_selected' : ''}`, "data-page": props.page, onClick: onPageClick, height: !isRendered ? props.height || props.defaultHeight : undefined, width: !isRendered ? props.width || props.defaultWidth : undefined, scale: pageScale, ref: intersectionRef, colorScheme: props.colorScheme || {}, children: loaded ? (jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [jsxRuntime.jsx(reactPdf.Page, { pageNumber: props.page, error: props.pageError, height: props.height, width: props.width, loading: props.pageLoading, inputRef: props.inputRef, renderAnnotationLayer: props.renderAnnotationLayer, renderForms: props.renderInteractiveForms, renderTextLayer: props.renderTextLayer, scale: props.scale, suspense: false, onLoadError: props.onPageLoadError, onLoadSuccess: onPageLoadSuccess, onRenderError: props.onPageRenderError, onRenderSuccess: onPageRenderSuccess, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, customTextRenderer: props.customTextRenderer }), isRendered ? (jsxRuntime.jsx("div", { className: "bbox-wrapper", children: bboxes.map((bbox, index) => (jsxRuntime.jsx(Bbox$1, { bbox: bbox, pageBorders: pageBorders, onClick: onBboxClick(bbox.index, bbox.id, bbox.source), disabled: isBboxDisabled(bbox), structured: isBboxStructured(bbox), selected: isBboxSelected(bbox), related: isBboxRelated(bbox), scale: pageScale, selectionMode: props.treeBboxSelectionMode, colorScheme: props.colorScheme, readingOrderMode: readingOrderMode }, index))) })) : null, isRendered &&
+                        (readingOrderMode === null || readingOrderMode === void 0 ? void 0 : readingOrderMode.includes(ReadingOrderMode.SHOW_ORDER)) &&
+                        pageReadingOrder.length > 0 &&
+                        pageViewport.length >= 4 &&
+                        pageScale > 0 ? (jsxRuntime.jsx(ReadingOrderLayer, { items: pageReadingOrder, selectedIds: selectedReadingOrderIds, viewport: pageViewport, rotation: (_c = page === null || page === void 0 ? void 0 : page.rotate) !== null && _c !== void 0 ? _c : 0, pageScale: pageScale, colorScheme: props.colorScheme })) : null] })) : null }) }));
 };
 var PdfPage$1 = react.memo(PdfPage);
 
@@ -1227,6 +1363,10 @@ const PdfDocument = (props) => {
     const [defaultHeight, setDefaultHeight] = react.useState(props.defaultHeight);
     const [defaultWidth, setDefaultWidth] = react.useState(props.defaultWidth);
     const [selectedPage, setSelectedPage] = react.useState(undefined);
+    const readingOrderById = react.useMemo(() => {
+        var _a, _b;
+        return new Map(((_b = (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.order) !== null && _b !== void 0 ? _b : []).map((item) => [item.id, item]));
+    }, [props.readingOrder]);
     const documentOptions = react.useMemo(() => {
         if (___default["default"].isEmpty(props.wasmUrl)) {
             return {};
@@ -1576,12 +1716,26 @@ const PdfDocument = (props) => {
         };
     }, [activeBboxIndex, props.page, maxPage, visibleBboxIndexes]);
     return (jsxRuntime.jsx(reactPdf.Document, { className: "pdf-document", file: props.file, onLoadSuccess: onDocumentLoadSuccess, onLoadError: props.onLoadError, externalLinkTarget: props.externalLinkTarget, error: props.error, loading: props.loading, noData: props.noData, onItemClick: props.onItemClick, rotate: props.rotate, options: documentOptions, suspense: false, children: react.useMemo(() => loaded
-            ? shownPages.map((page) => (jsxRuntime.jsx(PdfPage$1, { defaultHeight: defaultHeight, defaultWidth: defaultWidth, page: page, pageError: props.pageError, inputRef: props.inputRef, height: props.height, width: props.width, pageLoading: props.pageLoading, renderAnnotationLayer: props.renderAnnotationLayer, renderInteractiveForms: props.renderInteractiveForms, renderTextLayer: props.renderTextLayer, scale: props.scale, onPageLoadError: props.onPageLoadError, onPageLoadSuccess: onPageLoadSuccess, onPageRenderError: props.onPageRenderError, onPageRenderSuccess: (ref) => {
-                    var _a;
-                    renderedPages.current.set(page, ref);
-                    (_a = props.onPageRenderSuccess) === null || _a === void 0 ? void 0 : _a.call(props);
-                }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], treeBboxSelectionMode: props.treeBboxSelectionMode, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning }, page)))
-            : null, [loaded, shownPages, defaultHeight, defaultWidth, bboxMap, treeElementsBboxes, props, selectedPage]) }));
+            ? shownPages.map((page) => {
+                var _a;
+                return (jsxRuntime.jsx(PdfPage$1, { defaultHeight: defaultHeight, defaultWidth: defaultWidth, page: page, pageError: props.pageError, inputRef: props.inputRef, height: props.height, width: props.width, pageLoading: props.pageLoading, renderAnnotationLayer: props.renderAnnotationLayer, renderInteractiveForms: props.renderInteractiveForms, renderTextLayer: props.renderTextLayer, scale: props.scale, onPageLoadError: props.onPageLoadError, onPageLoadSuccess: onPageLoadSuccess, onPageRenderError: props.onPageRenderError, onPageRenderSuccess: (ref) => {
+                        var _a;
+                        renderedPages.current.set(page, ref);
+                        (_a = props.onPageRenderSuccess) === null || _a === void 0 ? void 0 : _a.call(props);
+                    }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], readingOrderById: readingOrderById, readingOrderMode: (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.mode, treeBboxSelectionMode: props.treeBboxSelectionMode, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning }, page));
+            })
+            : null, [
+            loaded,
+            shownPages,
+            defaultHeight,
+            defaultWidth,
+            bboxMap,
+            visibleTreeElementsBboxes,
+            props.readingOrder,
+            readingOrderById,
+            props,
+            selectedPage,
+        ]) }));
 };
 var PdfDocument$1 = react.memo(PdfDocument);
 

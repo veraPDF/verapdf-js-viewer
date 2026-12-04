@@ -1,12 +1,14 @@
-import { TreeBboxSelectionMode } from '../../enums/treeBboxSelectionMode';
+import { ReadingOrderMode, TreeBboxSelectionMode } from '../../enums/treeBboxSelectionMode';
 import { CustomBBox } from '../../services/bboxService';
 import { AnyObject } from '../../types/generics';
-import { IBbox, IColorScheme, TreeElementBbox } from '../bbox/Bbox';
+import { IBbox, IColorScheme, ReadingOrderById, TreeElementBbox } from '../bbox/Bbox';
 import { IPageProps } from './IPageProps';
 import './pdfPage.scss';
 interface IPdfPageProps extends Omit<IPageProps, 'onPageRenderSuccess'> {
     bboxList?: IBbox[];
     treeElementsBboxes?: TreeElementBbox[];
+    readingOrderById?: ReadingOrderById;
+    readingOrderMode?: ReadingOrderMode[];
     treeBboxSelectionMode?: TreeBboxSelectionMode;
     customBbox?: CustomBBox;
     customBboxes?: CustomBBox[];

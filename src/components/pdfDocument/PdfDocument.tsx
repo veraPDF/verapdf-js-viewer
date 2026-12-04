@@ -28,7 +28,7 @@ import {
   getBboxPages,
   scrollToActiveBbox,
 } from '../../services/bboxService';
-import { IBbox, IColorScheme, TreeElementBbox } from '../bbox/Bbox';
+import { IBbox, IColorScheme, ReadingOrder, ReadingOrderById, ReadingOrderItem, TreeElementBbox } from '../bbox/Bbox';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 //import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
@@ -96,6 +96,7 @@ export interface IPdfDocumentProps extends IDocumentProps, IPageProps {
   onWarning?(warningCode: string): void;
   onSelectBbox(index: number | undefined): void;
   hiddenTreeIds?: string[];
+  readingOrder?: ReadingOrder;
 }
 
 const PdfDocument: FC<IPdfDocumentProps> = (props) => {
@@ -112,6 +113,14 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
   const [defaultHeight, setDefaultHeight] = useState(props.defaultHeight);
   const [defaultWidth, setDefaultWidth] = useState(props.defaultWidth);
   const [selectedPage, setSelectedPage] = useState<number | undefined>(undefined);
+
+  const readingOrderById = useMemo<ReadingOrderById>(
+    () =>
+      new Map<string, ReadingOrderItem>(
+        (props.readingOrder?.order ?? []).map((item): [string, ReadingOrderItem] => [item.id, item]),
+      ),
+    [props.readingOrder],
+  );
 
   const documentOptions = useMemo(() => {
     if (_.isEmpty(props.wasmUrl)) {
@@ -547,6 +556,8 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
                   onPageInViewport={onPageInViewport}
                   bboxList={bboxMap[page] as IBbox[]}
                   treeElementsBboxes={visibleTreeElementsBboxes[page]}
+                  readingOrderById={readingOrderById}
+                  readingOrderMode={props.readingOrder?.mode}
                   treeBboxSelectionMode={props.treeBboxSelectionMode}
                   groupId={activeBbox?.groupId}
                   customBbox={customBbox?.page === page ? customBbox : undefined}
@@ -562,7 +573,18 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
                 />
               ))
             : null,
-        [loaded, shownPages, defaultHeight, defaultWidth, bboxMap, treeElementsBboxes, props, selectedPage],
+        [
+          loaded,
+          shownPages,
+          defaultHeight,
+          defaultWidth,
+          bboxMap,
+          visibleTreeElementsBboxes,
+          props.readingOrder,
+          readingOrderById,
+          props,
+          selectedPage,
+        ],
       )}
     </Document>
   );
