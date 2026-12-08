@@ -17,12 +17,13 @@ import { usePrevious } from 'react-use';
 import styled from 'styled-components';
 import { useIntersection } from 'use-intersection';
 
-import { TreeBboxSelectionMode } from '../../enums/treeBboxSelectionMode';
+import { ReadingOrderMode, TreeBboxSelectionMode } from '../../enums/treeBboxSelectionMode';
 import {
   CustomBBox,
   checkIsBboxOutOfThePage,
   cleanArray,
   createAllBboxes,
+  getPageReadingOrder,
   getBboxForViewport,
   getFormattedAnnotations,
   getLocationByContentItemPath,
@@ -30,8 +31,9 @@ import {
 } from '../../services/bboxService';
 import { WARNING_CODES } from '../../services/constants';
 import { AnyObject } from '../../types/generics';
-import Bbox, { IBbox, IColorScheme, TreeElementBbox } from '../bbox/Bbox';
+import Bbox, { IBbox, IColorScheme, PageReadingOrderItem, ReadingOrderById, TreeElementBbox } from '../bbox/Bbox';
 import { ViewerContext } from '../viewerContext/ViewerContext';
+import { ReadingOrderLayer } from '../readingOrder/ReadingOrder';
 import { IPageProps } from './IPageProps';
 
 import './pdfPage.scss';
@@ -39,6 +41,8 @@ import './pdfPage.scss';
 interface IPdfPageProps extends Omit<IPageProps, 'onPageRenderSuccess'> {
   bboxList?: IBbox[];
   treeElementsBboxes?: TreeElementBbox[];
+  readingOrderById?: ReadingOrderById;
+  readingOrderMode?: ReadingOrderMode[];
   treeBboxSelectionMode?: TreeBboxSelectionMode;
   customBbox?: CustomBBox;
   customBboxes?: CustomBBox[];
@@ -76,7 +80,7 @@ const StyledPdfPage = styled.div`
 
 const PdfPage: FC<IPdfPageProps> = (props) => {
   const { scrollInto } = useContext(ViewerContext);
-  const { treeElementsBboxes, customBbox, customBboxes, bboxList, scale = 1 } = props;
+  const { treeElementsBboxes, customBbox, customBboxes, bboxList, scale = 1, readingOrderMode } = props;
   const [page, setPage] = useState<PageCallback | null>(null);
   const prevPageBboxes = usePrevious({ page, treeElementsBboxes, customBbox, customBboxes });
   const intersectionRef = useRef<HTMLDivElement | null>(null);
@@ -296,6 +300,12 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
     () => [...(!_.isNil(activeBboxId) ? [activeBboxId] : []), ...activeBboxIds],
     [activeBboxId, activeBboxIds],
   );
+  const isShowReadingOrderBbox = useMemo(
+    () =>
+      readingOrderMode?.includes(ReadingOrderMode.SHOW_BBOXES) ||
+      readingOrderMode?.includes(ReadingOrderMode.SHOW_TAGS),
+    [readingOrderMode],
+  );
   const isBboxSelected = useCallback(
     (bbox: IBbox) => {
       if (!_.isNil(activeBboxIndex)) return bbox.index === activeBboxIndex;
@@ -327,18 +337,30 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
     (bbox: IBbox) => {
       if (_.isNil(bbox)) return true;
       if (bbox.hasOwnProperty('isVisible')) return !bbox.isVisible;
-      return !props.isTreeBboxesVisible;
+      if (props.isTreeBboxesVisible) return false;
+      const isReadingOrderVisible = bbox.readingOrder && isShowReadingOrderBbox;
+      return !isReadingOrderVisible;
     },
-    [props.isTreeBboxesVisible],
+    [props.isTreeBboxesVisible, readingOrderMode, isShowReadingOrderBbox],
+  );
+
+  const pageReadingOrder = useMemo(
+    () => getPageReadingOrder(props.readingOrderById ?? new Map(), bboxesAll),
+    [props.readingOrderById, bboxesAll],
   );
 
   const bboxes = useMemo(() => {
+    const readingOrderById = new Map<string, PageReadingOrderItem>(pageReadingOrder.map((item) => [item.id, item]));
+    const treeBboxes = bboxesAll.map((bbox) => {
+      const readingOrder = readingOrderById.get(bbox.id);
+      return readingOrder ? { ...bbox, readingOrder } : bbox;
+    });
     /*
       Sorting bboxes in descending order of area
       Note: if the area of error bbox equal to the area of structure bbox,
       then we assume that the structure bbox has a larger area
     */
-    return [...bboxesAll, ...cleanArray(bboxesErrors)].sort(
+    return [...treeBboxes, ...cleanArray(bboxesErrors)].sort(
       ({ location: locationAll }, { location: locationError }) => {
         const getArea = (arr: Array<number | string>): number => _.round(+arr[2], 4) * _.round(+arr[3], 4);
         const areaAll = locationAll ? getArea(locationAll) : 0;
@@ -346,7 +368,7 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
         return areaAll < areaError ? 1 : areaAll > areaError ? -1 : 0;
       },
     ) as IBbox[];
-  }, [bboxesErrors, bboxesAll]);
+  }, [bboxesErrors, bboxesAll, pageReadingOrder]);
   const activeBboxes = useMemo(
     () =>
       bboxes.filter((bbox) => {
@@ -354,6 +376,7 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
       }),
     [bboxes, isBboxSelected],
   );
+  const selectedReadingOrderIds = useMemo(() => new Set(activeBboxes.map(({ id }) => id)), [activeBboxes]);
 
   useEffect(
     useCallback(() => {
@@ -419,9 +442,24 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
                     scale={pageScale}
                     selectionMode={props.treeBboxSelectionMode}
                     colorScheme={props.colorScheme}
+                    readingOrderMode={readingOrderMode}
                   />
                 ))}
               </div>
+            ) : null}
+            {isRendered &&
+            readingOrderMode?.includes(ReadingOrderMode.SHOW_ORDER) &&
+            pageReadingOrder.length > 0 &&
+            pageViewport.length >= 4 &&
+            pageScale > 0 ? (
+              <ReadingOrderLayer
+                items={pageReadingOrder}
+                selectedIds={selectedReadingOrderIds}
+                viewport={pageViewport}
+                rotation={page?.rotate ?? 0}
+                pageScale={pageScale}
+                colorScheme={props.colorScheme}
+              />
             ) : null}
           </>
         ) : null}
