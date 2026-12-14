@@ -509,7 +509,7 @@ const convertContextToPath = (errorContext = '') => {
     let contextString = errorContext;
     try {
         if (contextString.includes('contentItem')) {
-            const result = contextString.match(/pages\[(?<pages>\d+)\](\(.+\))?\/(annots\[(?<annots>\d+)\](\(.+\))?\/appearance\[\d\](\(.+\))?\/)?contentStream\[(?<contentStream>\d+)\](\(.+\))?\/content\[(?<content>\d+)\](\{mcid:\d+\})?(?<contentItems>((\(.+\))?\/contentItem\[(\d+)\](\{mcid:\d+\})?)+)/);
+            const result = contextString.match(/pages\[(?<pages>\d+)\](\(.+\))?\/(annots\[(?<annots>\d+)\](\(.+\))?\/appearance\[\d\](\(.+\))?\/)?contentStream\[(?<contentStream>\d+)\](\(.+\))?\/content\[(?<content>\d+)\](\{mcid:\d+(?:,\s*operatorIndex:\d+)?\})?(?<contentItems>((\(.+\))?\/contentItem\[(\d+)\](\{mcid:\d+(?:,\s*operatorIndex:\d+)?\})?)+)/);
             if (result) {
                 try {
                     const path = {};
@@ -533,11 +533,17 @@ const convertContextToPath = (errorContext = '') => {
             }
             const path = {};
             contextString.split('/').forEach((nodeString) => {
+                var _a, _b;
                 if (nodeString.includes('page')) {
                     path.pageIndex = parseInt(nodeString.split(/[[\]]/)[1], 10);
                 }
                 else if (nodeString.includes('contentItem') && nodeString.includes('mcid')) {
-                    path.mcid = parseInt(nodeString.split('mcid:')[1].slice(0, -1), 10);
+                    const mcid = (_a = nodeString.match(/mcid:(\d+)/)) === null || _a === void 0 ? void 0 : _a[1];
+                    if (mcid !== undefined)
+                        path.mcid = parseInt(mcid, 10);
+                    const operatorIndex = (_b = nodeString.match(/operatorIndex:(\d+)/)) === null || _b === void 0 ? void 0 : _b[1];
+                    if (operatorIndex !== undefined)
+                        path.operatorIndex = parseInt(operatorIndex, 10);
                 }
             });
             return path;
