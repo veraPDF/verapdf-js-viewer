@@ -134,7 +134,7 @@ interface IBboxDivProps {
 
 export type TreeElementBbox = [Array<IMcidItem | undefined>, string];
 
-const BboxDiv = styled.div`
+const BboxDiv = styled.div<IBboxDivProps>`
   mix-blend-mode: normal;
   left: ${(props: IBboxDivProps) => props.left};
   bottom: ${(props: IBboxDivProps) => props.bottom};

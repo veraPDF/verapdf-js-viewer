@@ -67,7 +67,7 @@ interface IStyledPdfPageProps {
 
 const bboxBorderHover = 'orangered';
 
-const StyledPdfPage = styled.div`
+const StyledPdfPage = styled.div<IStyledPdfPageProps>`
   margin-left: auto;
   margin-right: auto;
   height: ${(props: IStyledPdfPageProps) => (props.height ? props.height * props.scale + 'px' : 'fit-content')};
