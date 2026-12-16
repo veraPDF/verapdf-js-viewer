@@ -512,7 +512,7 @@ const convertContextToPath = (errorContext = '') => {
   try {
     if (contextString.includes('contentItem')) {
       const result: AnyObject | null = contextString.match(
-        /pages\[(?<pages>\d+)\](\(.+\))?\/(annots\[(?<annots>\d+)\](\(.+\))?\/appearance\[\d\](\(.+\))?\/)?contentStream\[(?<contentStream>\d+)\](\(.+\))?\/content\[(?<content>\d+)\](\{mcid:\d+\})?(?<contentItems>((\(.+\))?\/contentItem\[(\d+)\](\{mcid:\d+\})?)+)/,
+        /pages\[(?<pages>\d+)\](\(.+\))?\/(annots\[(?<annots>\d+)\](\(.+\))?\/appearance\[\d\](\(.+\))?\/)?contentStream\[(?<contentStream>\d+)\](\(.+\))?\/content\[(?<content>\d+)\](\{mcid:\d+(?:,\s*\w+:[^,}]+)*\})?(?<contentItems>((\(.+\))?\/contentItem\[(\d+)\](\{mcid:\d+(?:,\s*\w+:[^,}]+)*\})?)+)/,
       );
       if (result) {
         try {
@@ -538,7 +538,16 @@ const convertContextToPath = (errorContext = '') => {
         if (nodeString.includes('page')) {
           path.pageIndex = parseInt(nodeString.split(/[[\]]/)[1], 10);
         } else if (nodeString.includes('contentItem') && nodeString.includes('mcid')) {
-          path.mcid = parseInt(nodeString.split('mcid:')[1].slice(0, -1), 10);
+          const attributes = Object.fromEntries(
+            (nodeString.match(/(\w+):\s*([^,}]+)/g) ?? []).map((item) => {
+              const [key, ...value] = item.split(':');
+              const trimmedValue = value.join(':').trim();
+              const parsedValue = parseInt(trimmedValue, 10);
+
+              return [key, key === 'mcid' || !Number.isNaN(parsedValue) ? parsedValue : trimmedValue];
+            }),
+          );
+          Object.assign(path, attributes);
         }
       });
       return path;
