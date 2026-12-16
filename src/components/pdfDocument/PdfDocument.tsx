@@ -24,11 +24,21 @@ import {
   structurizeTree,
   getMcidList,
   createBboxMap,
+  getReadingOrderByPage,
   getSelectedPageByLocation,
   getBboxPages,
   scrollToActiveBbox,
 } from '../../services/bboxService';
-import { IBbox, IColorScheme, ReadingOrder, ReadingOrderById, ReadingOrderItem, TreeElementBbox } from '../bbox/Bbox';
+import {
+  IBbox,
+  IColorScheme,
+  ReadingOrder,
+  ReadingOrderById,
+  ReadingOrderByPage,
+  ReadingOrderItem,
+  ReadingOrderPageItem,
+  TreeElementBbox,
+} from '../bbox/Bbox';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 //import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
@@ -97,6 +107,10 @@ export interface IPdfDocumentProps extends IDocumentProps, IPageProps {
   onSelectBbox(index: number | undefined): void;
   hiddenTreeIds?: string[];
   readingOrder?: ReadingOrder;
+  selectedReadingPoint?: ReadingOrderPageItem;
+  targetReadingPoint?: ReadingOrderPageItem;
+  onSelectReadingPoint?: (point: ReadingOrderItem | null) => void;
+  onGetReadingOrder?: (readingOrderByPage: ReadingOrderByPage) => void;
 }
 
 const PdfDocument: FC<IPdfDocumentProps> = (props) => {
@@ -107,12 +121,15 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
   const [structureTree, setStructureTree] = useState({});
   const [parsedTree, setParsedTree] = useState({});
   const [bboxMap, setBboxMap] = useState<Record<number, AnyObject[]>>({});
-  const [treeElementsBboxes, setTreeElementsBboxes] = useState<Record<number, TreeElementBbox[]>>({});
   const [pagesByViewport, setPagesByViewport] = useState<number[]>([]);
   const [ratioArray, setRatioArray] = useState<number[]>([]);
   const [defaultHeight, setDefaultHeight] = useState(props.defaultHeight);
   const [defaultWidth, setDefaultWidth] = useState(props.defaultWidth);
   const [selectedPage, setSelectedPage] = useState<number | undefined>(undefined);
+  const treeElementsBboxes = useMemo<Record<number, TreeElementBbox[]>>(
+    () => createBboxMap(getMcidList(parsedTree ?? {})),
+    [parsedTree],
+  );
 
   const readingOrderById = useMemo<ReadingOrderById>(
     () =>
@@ -191,11 +208,6 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
     props.onBboxesParsed?.(getBboxPages(bboxes, structureTree));
   }, [bboxes, structureTree]);
 
-  useEffect(() => {
-    const mcidList = getMcidList(parsedTree ?? {});
-    setTreeElementsBboxes(createBboxMap(mcidList));
-  }, [parsedTree]);
-
   const visibleTreeElementsBboxes = useMemo<Record<number, TreeElementBbox[]>>(() => {
     const visibleByPage: Record<number, TreeElementBbox[]> = {};
 
@@ -207,6 +219,19 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
 
     return visibleByPage;
   }, [treeElementsBboxes, hiddenTreeIds]);
+
+  const readingOrderByPage = useMemo(() => {
+    if (readingOrderById.size && treeElementsBboxes && maxPage > 0) {
+      return getReadingOrderByPage(readingOrderById, treeElementsBboxes, maxPage);
+    }
+    return {};
+  }, [readingOrderById, treeElementsBboxes, maxPage]);
+
+  useEffect(() => {
+    if (loaded && maxPage > 0) {
+      props.onGetReadingOrder?.(readingOrderByPage);
+    }
+  }, [loaded, maxPage, props.onGetReadingOrder, readingOrderByPage]);
 
   const handleZoomOnActive = useCallback(
     async (page: number, controller: AbortController) => {
@@ -556,7 +581,7 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
                   onPageInViewport={onPageInViewport}
                   bboxList={bboxMap[page] as IBbox[]}
                   treeElementsBboxes={visibleTreeElementsBboxes[page]}
-                  readingOrderById={readingOrderById}
+                  pageReadingOrder={readingOrderByPage[page] ?? []}
                   readingOrderMode={props.readingOrder?.mode}
                   treeBboxSelectionMode={props.treeBboxSelectionMode}
                   groupId={activeBbox?.groupId}
@@ -570,6 +595,9 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
                   colorScheme={props.colorScheme}
                   isPageSelected={selectedPage === page}
                   onWarning={props.onWarning}
+                  selectedReadingPoint={props.selectedReadingPoint}
+                  targetReadingPoint={props.targetReadingPoint}
+                  onSelectReadingPoint={props.onSelectReadingPoint}
                 />
               ))
             : null,
@@ -581,6 +609,9 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
           bboxMap,
           visibleTreeElementsBboxes,
           props.readingOrder,
+          props.selectedReadingPoint,
+          props.targetReadingPoint,
+          props.onSelectReadingPoint,
           readingOrderById,
           props,
           selectedPage,
