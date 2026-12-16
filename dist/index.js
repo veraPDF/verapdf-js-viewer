@@ -859,7 +859,7 @@ const bboxBorderWidth = 2;
 const bboxLabelLineHeight = 14;
 const bboxLabelVerticalPadding = 1;
 const bboxLabelHeight = bboxLabelLineHeight + bboxLabelVerticalPadding * 2;
-const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDiv", componentId: "-1jqx3qg" }) `
+const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDiv", componentId: "-1fg2vj0" }) `
   mix-blend-mode: normal;
   left: ${(props) => props.left};
   bottom: ${(props) => props.bottom};
@@ -912,7 +912,7 @@ const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDi
     z-index: -1;
   }
 `;
-const BboxLabel = styled__default["default"].span.withConfig({ displayName: "BboxLabel", componentId: "-8ulw9z" }) `
+const BboxLabel = styled__default["default"].span.withConfig({ displayName: "BboxLabel", componentId: "-gwyyjh" }) `
   position: absolute;
   left: ${(props) => props.left}px;
   top: ${(props) => (props.insideTop ? '0' : 'auto')};
@@ -1056,7 +1056,7 @@ function ReadingOrderLayer({ items, selectedIds, viewport, rotation, pageScale, 
 insertStyle(".pdf-page .bbox-wrapper {\n  opacity: 0.75;\n  isolation: isolate;\n}\n.pdf-page {\n  position: relative;\n  background: #fff;\n  margin-top: 8px;\n  overflow: hidden;\n  -moz-box-shadow: 0 0 4px 2px #cccccc;\n  -webkit-box-shadow: 0 0 4px 2px #cccccc;\n  box-shadow: 0 0 4px 2px #cccccc;\n}\n.pdf-page_selected {\n  outline: orangered solid 2px;\n}");
 
 const bboxBorderHover = 'orangered';
-const StyledPdfPage = styled__default["default"].div.withConfig({ displayName: "StyledPdfPage", componentId: "-1r5bcob" }) `
+const StyledPdfPage = styled__default["default"].div.withConfig({ displayName: "StyledPdfPage", componentId: "-akx7mn" }) `
   margin-left: auto;
   margin-right: auto;
   height: ${(props) => (props.height ? props.height * props.scale + 'px' : 'fit-content')};
