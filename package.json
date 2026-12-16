@@ -56,6 +56,7 @@
     "@types/react-pdf/pdfjs-dist": "github:veraPDF/pdfjs-dist#v6.3.289-taggedPdf-0.1.39",
     "@types/minimatch": "^3.0.5",
     "@babel/runtime": "^7.26.10",
-    "brace-expansion": "^1.1.17"
+    "brace-expansion": "^1.1.17",
+    "glob": "^14.0.6"
   }
 }
