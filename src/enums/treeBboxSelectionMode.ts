@@ -7,4 +7,5 @@ export enum ReadingOrderMode {
   SHOW_BBOXES = 'SHOW_BBOXES',
   SHOW_TAGS = 'SHOW_TAGS',
   SHOW_ORDER = 'SHOW_ORDER',
+  EDIT_ORDER = 'EDIT_ORDER',
 }

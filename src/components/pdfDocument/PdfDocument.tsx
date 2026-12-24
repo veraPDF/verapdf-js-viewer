@@ -28,7 +28,17 @@ import {
   getBboxPages,
   scrollToActiveBbox,
 } from '../../services/bboxService';
-import { IBbox, IColorScheme, ReadingOrder, ReadingOrderById, ReadingOrderItem, TreeElementBbox } from '../bbox/Bbox';
+import {
+  IBbox,
+  IColorScheme,
+  ReadingOrder,
+  ReadingOrderById,
+  ReadingOrderByPage,
+  ReadingOrderItem,
+  PageReadingOrderItem,
+  ReadingOrderPageItem,
+  TreeElementBbox,
+} from '../bbox/Bbox';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 //import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
@@ -97,22 +107,34 @@ export interface IPdfDocumentProps extends IDocumentProps, IPageProps {
   onSelectBbox(index: number | undefined): void;
   hiddenTreeIds?: string[];
   readingOrder?: ReadingOrder;
+  selectedReadingPoint?: ReadingOrderPageItem;
+  targetReadingPoint?: ReadingOrderPageItem;
+  onSelectReadingPoint?: (point: ReadingOrderItem | null) => void;
+  onGetReadingOrder?: (readingOrderByPage: ReadingOrderByPage) => void;
 }
 
 const PdfDocument: FC<IPdfDocumentProps> = (props) => {
   const renderedPages = useRef(new MapWithEvents<number, HTMLDivElement>());
+  const onGetReadingOrderRef = useRef(props.onGetReadingOrder);
+  useEffect(() => {
+    onGetReadingOrderRef.current = props.onGetReadingOrder;
+  }, [props.onGetReadingOrder]);
   const { page, setPage, maxPage, setMaxPage, scrollInto, setScrollIntoPage } = useContext(ViewerContext);
   const { bboxes = [], customBbox, customBboxes } = props;
   const [loaded, setLoaded] = useState(false);
   const [structureTree, setStructureTree] = useState({});
   const [parsedTree, setParsedTree] = useState({});
   const [bboxMap, setBboxMap] = useState<Record<number, AnyObject[]>>({});
-  const [treeElementsBboxes, setTreeElementsBboxes] = useState<Record<number, TreeElementBbox[]>>({});
+  const [readingOrderByPage, setReadingOrderByPage] = useState<ReadingOrderByPage>({});
   const [pagesByViewport, setPagesByViewport] = useState<number[]>([]);
   const [ratioArray, setRatioArray] = useState<number[]>([]);
   const [defaultHeight, setDefaultHeight] = useState(props.defaultHeight);
   const [defaultWidth, setDefaultWidth] = useState(props.defaultWidth);
   const [selectedPage, setSelectedPage] = useState<number | undefined>(undefined);
+  const treeElementsBboxes = useMemo<Record<number, TreeElementBbox[]>>(
+    () => createBboxMap(getMcidList(parsedTree ?? {})),
+    [parsedTree],
+  );
 
   const readingOrderById = useMemo<ReadingOrderById>(
     () =>
@@ -191,11 +213,6 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
     props.onBboxesParsed?.(getBboxPages(bboxes, structureTree));
   }, [bboxes, structureTree]);
 
-  useEffect(() => {
-    const mcidList = getMcidList(parsedTree ?? {});
-    setTreeElementsBboxes(createBboxMap(mcidList));
-  }, [parsedTree]);
-
   const visibleTreeElementsBboxes = useMemo<Record<number, TreeElementBbox[]>>(() => {
     const visibleByPage: Record<number, TreeElementBbox[]> = {};
 
@@ -207,6 +224,12 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
 
     return visibleByPage;
   }, [treeElementsBboxes, hiddenTreeIds]);
+
+  useEffect(() => {
+    if (Object.keys(readingOrderByPage).length > 0) {
+      onGetReadingOrderRef.current?.(readingOrderByPage);
+    }
+  }, [readingOrderByPage]);
 
   const handleZoomOnActive = useCallback(
     async (page: number, controller: AbortController) => {
@@ -395,6 +418,15 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
     },
     [props.onBboxClick],
   );
+  const onPageReadingOrder = useCallback((page: number, items: PageReadingOrderItem[]) => {
+    const readingOrderPageItems: ReadingOrderPageItem[] = items.map(({ bbox, ...item }) => ({
+      ...item,
+      page,
+    }));
+    setReadingOrderByPage((current) =>
+      _.isEqual(current[page], readingOrderPageItems) ? current : { ...current, [page]: readingOrderPageItems },
+    );
+  }, []);
 
   const setPageByViewport = useMemo(
     () => (newPage: number, intersection: { isIntersecting: boolean; intersectionRatio: number }) => {
@@ -459,6 +491,7 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
   useEffect(() => {
     renderedPages.current.clear();
     setLoaded(false);
+    setReadingOrderByPage({});
     setPagesByViewport([]);
     setRatioArray([]);
     setDefaultHeight(0);
@@ -557,6 +590,7 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
                   bboxList={bboxMap[page] as IBbox[]}
                   treeElementsBboxes={visibleTreeElementsBboxes[page]}
                   readingOrderById={readingOrderById}
+                  onGetPageReadingOrder={onPageReadingOrder}
                   readingOrderMode={props.readingOrder?.mode}
                   treeBboxSelectionMode={props.treeBboxSelectionMode}
                   groupId={activeBbox?.groupId}
@@ -570,6 +604,9 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
                   colorScheme={props.colorScheme}
                   isPageSelected={selectedPage === page}
                   onWarning={props.onWarning}
+                  selectedReadingPoint={props.selectedReadingPoint}
+                  targetReadingPoint={props.targetReadingPoint}
+                  onSelectReadingPoint={props.onSelectReadingPoint}
                 />
               ))
             : null,
@@ -581,6 +618,9 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
           bboxMap,
           visibleTreeElementsBboxes,
           props.readingOrder,
+          props.selectedReadingPoint,
+          props.targetReadingPoint,
+          props.onSelectReadingPoint,
           readingOrderById,
           props,
           selectedPage,

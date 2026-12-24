@@ -29,6 +29,7 @@ var ReadingOrderMode;
     ReadingOrderMode["SHOW_BBOXES"] = "SHOW_BBOXES";
     ReadingOrderMode["SHOW_TAGS"] = "SHOW_TAGS";
     ReadingOrderMode["SHOW_ORDER"] = "SHOW_ORDER";
+    ReadingOrderMode["EDIT_ORDER"] = "EDIT_ORDER";
 })(ReadingOrderMode || (ReadingOrderMode = {}));
 
 const groupChildren = (children) => {
@@ -798,14 +799,14 @@ const getLocationByContentItemPath = (contentItemPath, nMcidData, left, bottom) 
         return [0, 0, 0, 0];
     }
 };
-function getPageReadingOrder(readingOrderById, bboxes) {
+function getPageReadingOrder(readingOrderById, bboxes, page) {
     return bboxes
         .flatMap((bbox) => {
         const item = readingOrderById.get(bbox.id);
-        return item ? [{ ...item, location: bbox.location }] : [];
+        return item ? [{ ...item, bbox }] : [];
     })
         .sort((a, b) => a.order - b.order)
-        .map((item, index) => ({ ...item, order: index + 1 }));
+        .map((item, index, array) => ({ ...item, order: index + 1, page, pageMaxOrder: array.length }));
 }
 
 const WARNING_CODES = {
@@ -846,7 +847,6 @@ const bboxRelatedBorder = 'rgba(255,176,0,0.5)';
 const bboxStructuredBorder = 'rgba(255,255,255,0)';
 const bboxSelectedStructuredBorder = 'rgba(255,122,0,1)';
 const bboxReadingOrderBorder = 'rgba(57, 105, 226, 0.88)';
-const bboxReadingOrderHover = 'rgb(57, 105, 226)';
 const bboxReadingOrderBg = 'rgba(57, 105, 226, 0.58)';
 const bboxBorderHover$1 = 'orangered';
 const bboxStructuredBorderHover = 'rgba(255,122,0,1)';
@@ -859,7 +859,7 @@ const bboxBorderWidth = 2;
 const bboxLabelLineHeight = 14;
 const bboxLabelVerticalPadding = 1;
 const bboxLabelHeight = bboxLabelLineHeight + bboxLabelVerticalPadding * 2;
-const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDiv", componentId: "-1fg2vj0" }) `
+const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDiv", componentId: "-1jqx3qg" }) `
   mix-blend-mode: normal;
   left: ${(props) => props.left};
   bottom: ${(props) => props.bottom};
@@ -896,10 +896,9 @@ const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDi
   }
   &.pdf-box_reading-order {
     &:hover {
-      border-color: ${(props) => (props.colorScheme && props.colorScheme.readingOrderHover) || bboxReadingOrderHover};
       background-color: ${(props) => (props.colorScheme && props.colorScheme.backgroundReadingOrder) || bboxReadingOrderBg};
     }
-    border-color: ${(props) => (props.colorScheme && props.colorScheme.borderReadingOrder) || bboxReadingOrderBorder};
+    border-color: ${(props) => (props.colorScheme && props.colorScheme.readingOrderBorder) || bboxReadingOrderBorder};
     &.pdf-bbox_selected {
       border-color: ${(props) => (props.colorScheme && props.colorScheme.borderSelected) || bboxBorderHover$1};
       background-color: ${(props) => (props.colorScheme && props.colorScheme.backgroundSelected) || bboxBgSelected};
@@ -912,7 +911,7 @@ const BboxDiv = styled__default["default"].div.withConfig({ displayName: "BboxDi
     z-index: -1;
   }
 `;
-const BboxLabel = styled__default["default"].span.withConfig({ displayName: "BboxLabel", componentId: "-gwyyjh" }) `
+const BboxLabel = styled__default["default"].span.withConfig({ displayName: "BboxLabel", componentId: "-8ulw9z" }) `
   position: absolute;
   left: ${(props) => props.left}px;
   top: ${(props) => (props.insideTop ? '0' : 'auto')};
@@ -933,7 +932,7 @@ const BboxLabel = styled__default["default"].span.withConfig({ displayName: "Bbo
     filter: brightness(1.15);
   }
 `;
-const clamp = (value, scale, { max, min = 0, offset = 0, } = {}) => {
+const clamp$1 = (value, scale, { max, min = 0, offset = 0, } = {}) => {
     if (max === undefined)
         return Math.max((offset + +value) * scale, min);
     return Math.min(Math.max((offset + +value) * scale, min), max);
@@ -942,9 +941,9 @@ const Bbox = (props) => {
     const { bbox, disabled, selected, related, structured, scale, colorScheme, selectionMode, pageBorders, onClick, readingOrderMode, } = props;
     const { renderBbox } = react.useContext(ViewerContext);
     const [left, bottom, width, height, top, bboxLeft, labelTop] = react.useMemo(() => {
-        const x0 = clamp(bbox.location[0], scale, { max: pageBorders.width });
-        const y0 = clamp(bbox.location[1], scale, { max: pageBorders.height });
-        const w = clamp(bbox.location[2], scale, { max: pageBorders.width, offset: +bbox.location[0] }) - x0;
+        const x0 = clamp$1(bbox.location[0], scale, { max: pageBorders.width });
+        const y0 = clamp$1(bbox.location[1], scale, { max: pageBorders.height });
+        const w = clamp$1(bbox.location[2], scale, { max: pageBorders.width, offset: +bbox.location[0] }) - x0;
         if (bbox.location[3] === 'bottom') {
             return [
                 `${x0}px`,
@@ -958,7 +957,7 @@ const Bbox = (props) => {
         }
         if (bbox.location[3] === 'top')
             return [`${x0}px`, `${y0}px`, `${w}px`, 'auto', '0', x0, y0];
-        const h = clamp(bbox.location[3], scale, { max: pageBorders.height, offset: +bbox.location[1] }) - y0;
+        const h = clamp$1(bbox.location[3], scale, { max: pageBorders.height, offset: +bbox.location[1] }) - y0;
         return [
             `${x0}px`,
             `${y0}px`,
@@ -1021,42 +1020,168 @@ const Bbox = (props) => {
 };
 var Bbox$1 = react.memo(Bbox);
 
-insertStyle(".reading-order-layer {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  pointer-events: none;\n}\n\n.reading-order-line {\n  stroke: #6d6d6d;\n  stroke-width: 1;\n  fill: none;\n}\n\n.reading-order-marker circle {\n  fill: #6d6d6d;\n}\n\n.reading-order-marker_selected circle {\n  stroke: #fff;\n  stroke-width: 1.5px;\n}\n\n.reading-order-marker text {\n  fill: #fff;\n  font-weight: 500;\n}");
+insertStyle(".reading-order-layer {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  overflow: visible;\n  pointer-events: none;\n}\n\n.reading-order-line {\n  stroke: var(--reading-order-line);\n  stroke-width: 1;\n  fill: none;\n}\n\n.reading-order-marker {\n  pointer-events: all;\n  cursor: pointer;\n}\n.reading-order-marker circle {\n  fill: var(--reading-order-circle);\n  stroke: var(--reading-order-text);\n}\n.reading-order-marker text {\n  fill: var(--reading-order-text);\n  font-weight: 500;\n}\n.reading-order-marker:hover circle {\n  fill: var(--reading-order-circle-hover);\n}\n.reading-order-marker_selected circle {\n  fill: var(--reading-order-selected);\n  stroke: var(--reading-order-outline);\n  stroke-width: 1.5px;\n}\n.reading-order-marker_target circle {\n  fill: var(--reading-order-target);\n  stroke: var(--reading-order-outline);\n  stroke-width: 1.5px;\n}\n.reading-order-marker_disabled {\n  pointer-events: none;\n}\n.reading-order-marker_disabled circle {\n  fill: var(--reading-order-disabled);\n}\n.reading-order-marker_cluster .reading-order-cluster-layer {\n  fill: var(--reading-order-circle);\n  stroke: var(--reading-order-text);\n}\n.reading-order-marker_cluster .reading-order-cluster-front {\n  fill: var(--reading-order-circle);\n  stroke: var(--reading-order-text);\n}\n.reading-order-marker_cluster text {\n  fill: var(--reading-order-text);\n}\n.reading-order-marker_cluster:hover .reading-order-cluster-layer, .reading-order-marker_cluster:hover .reading-order-cluster-front {\n  fill: var(--reading-order-circle-hover);\n}\n.reading-order-marker_cluster.reading-order-marker_selected .reading-order-cluster-layer {\n  fill: var(--reading-order-selected);\n}\n.reading-order-marker_cluster.reading-order-marker_selected .reading-order-cluster-front {\n  fill: var(--reading-order-selected);\n  stroke: var(--reading-order-outline);\n  stroke-width: 1.5px;\n}\n.reading-order-marker_cluster.reading-order-marker_selected text {\n  fill: var(--reading-order-text);\n}\n.reading-order-marker_cluster.reading-order-marker_target .reading-order-cluster-layer {\n  fill: var(--reading-order-target);\n}\n.reading-order-marker_cluster.reading-order-marker_target .reading-order-cluster-front {\n  fill: var(--reading-order-target);\n  stroke: var(--reading-order-outline);\n  stroke-width: 1.5px;\n}\n.reading-order-marker_cluster.reading-order-marker_target text {\n  fill: var(--reading-order-text);\n}\n\n.reading-order-cluster-popup {\n  position: absolute;\n  z-index: 6;\n  padding: 4px;\n  border: 1px solid var(--reading-order-border);\n  border-radius: 6px;\n  background: var(--reading-order-popup-background);\n  box-shadow: var(--reading-order-popup-shadow);\n  pointer-events: auto;\n}\n.reading-order-cluster-popup svg {\n  display: block;\n}\n\n.reading-order-cluster-option {\n  cursor: pointer;\n}\n.reading-order-cluster-option circle {\n  fill: var(--reading-order-circle);\n  stroke: var(--reading-order-outline);\n  stroke-width: 1px;\n}\n.reading-order-cluster-option text {\n  fill: var(--reading-order-text);\n  pointer-events: none;\n}\n.reading-order-cluster-option:hover circle {\n  fill: var(--reading-order-hover);\n}\n.reading-order-cluster-option_selected circle {\n  fill: var(--reading-order-selected);\n  stroke-width: 2px;\n}\n.reading-order-cluster-option_target circle {\n  fill: var(--reading-order-target);\n  stroke-width: 2px;\n}\n\n.reading-order-cluster-layer,\n.reading-order-cluster-front {\n  stroke-width: 1;\n  vector-effect: non-scaling-stroke;\n}");
 
-function ReadingOrderLayer({ items, selectedIds, viewport, rotation, pageScale, colorScheme, }) {
+const CLUSTER_THRESHOLD = 16; // max circle distance for grouping
+const CIRCLE_RADIUS = 10;
+const CLUSTER_STACK_OFFSET = 3;
+const CC_MIN_WIDTH = CIRCLE_RADIUS * 2;
+const CC_HORIZONTAL_PADDING = 10;
+const CC_CHARACTER_WIDTH = 6;
+const CP_MARKER_GAP = 8; // gap between circle and popup
+const CP_CIRCLE_SIZE = 26;
+const CP_CIRCLE_RADIUS = 9;
+const CP_PADDING = 8;
+const CP_FRAME = 10;
+const CP_MAX_COLUMNS = 6;
+const CP_OPTION_FONT_SIZE = 10;
+const READING_ORDER_BLUE_FALLBACK = 'rgba(57, 105, 226, 0.95)';
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const getClusterPopupLayout = (point, pointCount, viewportWidth, viewportHeight, pageScale) => {
+    const columns = clamp(pointCount, 1, CP_MAX_COLUMNS);
+    const rows = Math.ceil(pointCount / columns);
+    const contentWidth = columns * CP_CIRCLE_SIZE + CP_PADDING;
+    const contentHeight = rows * CP_CIRCLE_SIZE + CP_PADDING;
+    const width = contentWidth + CP_FRAME;
+    const height = contentHeight + CP_FRAME;
+    const areaWidth = viewportWidth * pageScale;
+    const areaHeight = viewportHeight * pageScale;
+    const pointX = point.x * pageScale;
+    const pointY = point.y * pageScale;
+    const distance = CIRCLE_RADIUS + CP_MARKER_GAP;
+    const above = pointY - distance - height;
+    const top = above >= 0 ? above : pointY + distance;
+    return {
+        columns,
+        contentWidth,
+        contentHeight,
+        width,
+        height,
+        x: clamp(pointX - width / 2, 0, areaWidth - width) / areaWidth,
+        y: clamp(top, 0, areaHeight - height) / areaHeight,
+    };
+};
+function ReadingOrderLayer({ items, selectedIds, viewport, rotation, pageScale, colorScheme, onCircleClick, disabled, targetReadingPoint, }) {
+    const [activeCluster, setActiveCluster] = react.useState(null);
+    const markerLayerRef = react.useRef(null);
+    const clusterPopupRef = react.useRef(null);
+    react.useEffect(() => {
+        if (!activeCluster) {
+            return;
+        }
+        const closeOnOutsideClick = (event) => {
+            var _a, _b;
+            const target = event.target;
+            if (target instanceof Node &&
+                (((_a = markerLayerRef.current) === null || _a === void 0 ? void 0 : _a.contains(target)) || ((_b = clusterPopupRef.current) === null || _b === void 0 ? void 0 : _b.contains(target)))) {
+                return;
+            }
+            setActiveCluster(null);
+        };
+        document.addEventListener('click', closeOnOutsideClick, true);
+        return () => document.removeEventListener('click', closeOnOutsideClick, true);
+    }, [activeCluster]);
     const [viewportX0, viewportY0, viewportX1, viewportY1] = rotateViewport(rotation, viewport);
     const width = react.useMemo(() => viewportX1 - viewportX0, [viewportX1, viewportX0]);
     const height = react.useMemo(() => viewportY1 - viewportY0, [viewportY1, viewportY0]);
     const points = react.useMemo(() => [...items]
         .sort((a, b) => a.order - b.order)
         .map((item) => {
-        const [x, y, bboxWidth, bboxHeight] = item.location.map(Number);
+        const [x, y, bboxWidth, bboxHeight] = item.bbox.location.map(Number);
         return {
-            id: item.id,
-            order: item.order,
+            ...item,
             x: x + bboxWidth / 2,
             y: height - y - bboxHeight / 2,
+            pageMaxOrder: items.length,
         };
     }), [items, height]);
-    const markerPoints = react.useMemo(() => [...points].sort((a, b) => {
-        const aSelected = selectedIds.has(a.id);
-        const bSelected = selectedIds.has(b.id);
-        if (aSelected !== bSelected)
-            return aSelected ? 1 : -1;
-        return b.order - a.order;
-    }), [points, selectedIds]);
-    return (jsxRuntime.jsxs("svg", { className: "reading-order-layer", viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", "aria-hidden": "true", children: [points.slice(0, -1).map((point, index) => {
-                const nextPoint = points[index + 1];
-                return (jsxRuntime.jsx("line", { x1: point.x, y1: point.y, x2: nextPoint.x, y2: nextPoint.y, className: "reading-order-line" }, `${point.id}-${nextPoint.id}`));
-            }), markerPoints.map((point) => (jsxRuntime.jsx("g", { className: `reading-order-marker${selectedIds.has(point.id) ? ' reading-order-marker_selected' : ''}`, children: jsxRuntime.jsxs("g", { transform: `translate(${point.x}, ${point.y})`, children: [jsxRuntime.jsx("circle", { r: 10 / pageScale, style: selectedIds.has(point.id)
-                                ? { fill: (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderSelected) || 'rgba(57, 105, 226, 0.95)' }
-                                : undefined }), jsxRuntime.jsx("text", { textAnchor: "middle", dominantBaseline: "central", fontSize: 10 / pageScale, children: point.order })] }) }, `${point.id}-${point.order}`)))] }));
+    const clusters = react.useMemo(() => {
+        const threshold = CLUSTER_THRESHOLD / pageScale;
+        const list = [];
+        for (const point of points) {
+            const target = list.find((c) => Math.hypot(point.x - c.x, point.y - c.y) <= threshold);
+            if (target) {
+                target.points.push(point);
+                const length = target.points.length;
+                target.x = (target.x * (length - 1) + point.x) / length;
+                target.y = (target.y * (length - 1) + point.y) / length;
+            }
+            else {
+                list.push({
+                    id: `cluster-${point.id}`,
+                    x: point.x,
+                    y: point.y,
+                    minOrder: point.order,
+                    points: [point],
+                });
+            }
+        }
+        return list;
+    }, [points, pageScale]);
+    const clusterPopupLayout = react.useMemo(() => activeCluster && width > 0 && height > 0
+        ? getClusterPopupLayout(activeCluster, activeCluster.points.length, width, height, pageScale)
+        : null, [activeCluster, width, height, pageScale]);
+    const colorStyle = {
+        '--reading-order-line': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderLine) || '#6d6d6d',
+        '--reading-order-border': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderBorder) || READING_ORDER_BLUE_FALLBACK,
+        '--reading-order-outline': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderOutLine) || '#ffffff',
+        '--reading-order-hover': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderHover) || READING_ORDER_BLUE_FALLBACK,
+        '--reading-order-selected': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderSelected) || READING_ORDER_BLUE_FALLBACK,
+        '--reading-order-target': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderTarget) || READING_ORDER_BLUE_FALLBACK,
+        '--reading-order-disabled': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderDisabled) || '#4d4d4da0',
+        '--reading-order-circle': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderCircle) || '#6d6d6d',
+        '--reading-order-circle-hover': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderCircleHover) || '#434343',
+        '--reading-order-text': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderText) || '#ffffff',
+        '--reading-order-popup-background': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderPopupBg) || '#f8fafc',
+        '--reading-order-popup-shadow': (colorScheme === null || colorScheme === void 0 ? void 0 : colorScheme.readingOrderPopupShadow) || '0 3px 10px rgba(16, 24, 40, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.9)',
+    };
+    const handlePointClick = (point) => onCircleClick(point);
+    return (jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [jsxRuntime.jsxs("svg", { ref: markerLayerRef, className: "reading-order-layer", style: colorStyle, viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none", "aria-hidden": "true", children: [points.slice(0, -1).map((point, index) => {
+                        const nextPoint = points[index + 1];
+                        return (jsxRuntime.jsx("line", { x1: point.x, y1: point.y, x2: nextPoint.x, y2: nextPoint.y, className: "reading-order-line" }, `${point.id}-${nextPoint.id}`));
+                    }), clusters.map((cluster) => {
+                        const firstPoint = cluster.points[0];
+                        const hasMultiplePoints = cluster.points.length > 1;
+                        const selectedClusterPoint = cluster.points.find(({ id }) => selectedIds.has(id));
+                        const targetClusterPoint = cluster.points.find(({ id }) => (targetReadingPoint === null || targetReadingPoint === void 0 ? void 0 : targetReadingPoint.id) === id);
+                        const orderLabel = hasMultiplePoints
+                            ? `${(targetClusterPoint === null || targetClusterPoint === void 0 ? void 0 : targetClusterPoint.order) || (selectedClusterPoint === null || selectedClusterPoint === void 0 ? void 0 : selectedClusterPoint.order) || firstPoint.order}  +${cluster.points.length - 1}`
+                            : `${firstPoint.order}`;
+                        const circleHeight = (CIRCLE_RADIUS * 2) / pageScale;
+                        const circleWidth = Math.max(CC_MIN_WIDTH, CC_HORIZONTAL_PADDING + orderLabel.length * CC_CHARACTER_WIDTH) / pageScale;
+                        const stackOffset = CLUSTER_STACK_OFFSET / pageScale;
+                        return (jsxRuntime.jsx("g", { className: `reading-order-marker${hasMultiplePoints ? ' reading-order-marker_cluster' : ''}${selectedClusterPoint ? ' reading-order-marker_selected' : ''}${targetClusterPoint ? ' reading-order-marker_target' : ''}${disabled ? ' reading-order-marker_disabled' : ''}`, onClick: (event) => {
+                                event.stopPropagation();
+                                if (disabled)
+                                    return;
+                                if (hasMultiplePoints) {
+                                    setActiveCluster((current) => ((current === null || current === void 0 ? void 0 : current.id) === cluster.id ? null : cluster));
+                                }
+                                else {
+                                    setActiveCluster(null);
+                                    handlePointClick(firstPoint);
+                                }
+                            }, children: jsxRuntime.jsxs("g", { transform: `translate(${cluster.x}, ${cluster.y})`, children: [hasMultiplePoints ? (jsxRuntime.jsxs(jsxRuntime.Fragment, { children: [jsxRuntime.jsx("rect", { className: "reading-order-cluster-layer", x: -circleWidth / 2 + stackOffset, y: -circleHeight / 2 + stackOffset, width: circleWidth, height: circleHeight, rx: circleHeight / 2 }), jsxRuntime.jsx("rect", { className: "reading-order-cluster-front", x: -circleWidth / 2, y: -circleHeight / 2, width: circleWidth, height: circleHeight, rx: circleHeight / 2 })] })) : (jsxRuntime.jsx("circle", { r: CIRCLE_RADIUS / pageScale })), jsxRuntime.jsx("text", { textAnchor: "middle", dominantBaseline: "central", fontSize: CIRCLE_RADIUS / pageScale, children: orderLabel })] }) }, `${cluster.id}-${cluster.minOrder}`));
+                    })] }), activeCluster && clusterPopupLayout && (jsxRuntime.jsx("div", { ref: clusterPopupRef, className: "reading-order-cluster-popup", style: {
+                    ...colorStyle,
+                    left: `${clusterPopupLayout.x * 100}%`,
+                    top: `${clusterPopupLayout.y * 100}%`,
+                }, role: "group", "aria-label": "Choose a reading order point", onClick: (event) => event.stopPropagation(), children: jsxRuntime.jsx("svg", { width: clusterPopupLayout.contentWidth, height: clusterPopupLayout.contentHeight, viewBox: `0 0 ${clusterPopupLayout.contentWidth} ${clusterPopupLayout.contentHeight}`, children: activeCluster.points.map((point, index) => {
+                        const cx = CP_PADDING / 2 + (index % clusterPopupLayout.columns) * CP_CIRCLE_SIZE + CP_CIRCLE_SIZE / 2;
+                        const cy = CP_PADDING / 2 + Math.floor(index / clusterPopupLayout.columns) * CP_CIRCLE_SIZE + CP_CIRCLE_SIZE / 2;
+                        const isSelected = selectedIds.has(point.id);
+                        const isTarget = (targetReadingPoint === null || targetReadingPoint === void 0 ? void 0 : targetReadingPoint.id) === point.id;
+                        return (jsxRuntime.jsxs("g", { className: `reading-order-cluster-option${isSelected ? ' reading-order-cluster-option_selected' : ''}${isTarget ? ' reading-order-cluster-option_target' : ''}`, onClick: () => {
+                                setActiveCluster(null);
+                                handlePointClick(point);
+                            }, children: [jsxRuntime.jsx("circle", { cx: cx, cy: cy, r: CP_CIRCLE_RADIUS }), jsxRuntime.jsx("text", { x: cx, y: cy, textAnchor: "middle", dominantBaseline: "central", fontSize: CP_OPTION_FONT_SIZE, children: point.order })] }, point.id));
+                    }) }) }))] }));
 }
 
 insertStyle(".pdf-page .bbox-wrapper {\n  opacity: 0.75;\n  isolation: isolate;\n}\n.pdf-page {\n  position: relative;\n  background: #fff;\n  margin-top: 8px;\n  overflow: hidden;\n  -moz-box-shadow: 0 0 4px 2px #cccccc;\n  -webkit-box-shadow: 0 0 4px 2px #cccccc;\n  box-shadow: 0 0 4px 2px #cccccc;\n}\n.pdf-page_selected {\n  outline: orangered solid 2px;\n}");
 
 const bboxBorderHover = 'orangered';
-const StyledPdfPage = styled__default["default"].div.withConfig({ displayName: "StyledPdfPage", componentId: "-akx7mn" }) `
+const StyledPdfPage = styled__default["default"].div.withConfig({ displayName: "StyledPdfPage", componentId: "-1r5bcob" }) `
   margin-left: auto;
   margin-right: auto;
   height: ${(props) => (props.height ? props.height * props.scale + 'px' : 'fit-content')};
@@ -1073,6 +1198,7 @@ const PdfPage = (props) => {
     const prevPageBboxes = reactUse.usePrevious({ page, treeElementsBboxes, customBbox, customBboxes });
     const intersectionRef = react.useRef(null);
     const [bboxesAll, setBboxesAll] = react.useState([]);
+    const [bboxesAllReady, setBboxesAllReady] = react.useState(false);
     const [bboxesErrors, setBboxesErrors] = react.useState([]);
     const [loaded, setLoaded] = react.useState(false);
     const [pageScale, setPageScale] = react.useState(scale);
@@ -1116,14 +1242,16 @@ const PdfPage = (props) => {
         return { activeBboxId, activeBboxIds, activeBboxIndex };
     }, [(_a = props.activeBboxIndex) === null || _a === void 0 ? void 0 : _a.index, (_b = props.activeBboxId) === null || _b === void 0 ? void 0 : _b.id, props.activeBboxIds]);
     const onPageClick = react.useCallback((e) => {
-        var _a;
+        var _a, _b;
         e.stopPropagation();
         (_a = props.onBboxClick) === null || _a === void 0 ? void 0 : _a.call(props, null);
+        (_b = props.onSelectReadingPoint) === null || _b === void 0 ? void 0 : _b.call(props, null);
     }, [props.onBboxClick]);
     const onBboxClick = react.useCallback((index, id, source) => (e) => {
-        var _a;
+        var _a, _b;
         e.stopPropagation();
-        (_a = props.onBboxClick) === null || _a === void 0 ? void 0 : _a.call(props, { index, id, source });
+        (_a = props.onSelectReadingPoint) === null || _a === void 0 ? void 0 : _a.call(props, null);
+        (_b = props.onBboxClick) === null || _b === void 0 ? void 0 : _b.call(props, { index, id, source });
     }, [props.onBboxClick]);
     const onPageRenderSuccess = react.useCallback(() => {
         var _a, _b;
@@ -1224,6 +1352,7 @@ const PdfPage = (props) => {
                             });
                         }
                         setBboxesAll(allBboxes);
+                        setBboxesAllReady(true);
                     }
                     setBboxesErrors(errorBboxes);
                 });
@@ -1289,7 +1418,13 @@ const PdfPage = (props) => {
         const isReadingOrderVisible = bbox.readingOrder && isShowReadingOrderBbox;
         return !isReadingOrderVisible;
     }, [props.isTreeBboxesVisible, readingOrderMode, isShowReadingOrderBbox]);
-    const pageReadingOrder = react.useMemo(() => { var _a; return getPageReadingOrder((_a = props.readingOrderById) !== null && _a !== void 0 ? _a : new Map(), bboxesAll); }, [props.readingOrderById, bboxesAll]);
+    const pageReadingOrder = react.useMemo(() => { var _a; return getPageReadingOrder((_a = props.readingOrderById) !== null && _a !== void 0 ? _a : new Map(), bboxesAll, props.page); }, [props.readingOrderById, bboxesAll, props.page]);
+    react.useEffect(() => {
+        var _a;
+        if (bboxesAllReady) {
+            (_a = props.onGetPageReadingOrder) === null || _a === void 0 ? void 0 : _a.call(props, props.page, pageReadingOrder);
+        }
+    }, [bboxesAllReady, pageReadingOrder, props.page, props.onGetPageReadingOrder]);
     const bboxes = react.useMemo(() => {
         const readingOrderById = new Map(pageReadingOrder.map((item) => [item.id, item]));
         const treeBboxes = bboxesAll.map((bbox) => {
@@ -1311,7 +1446,13 @@ const PdfPage = (props) => {
     const activeBboxes = react.useMemo(() => bboxes.filter((bbox) => {
         return isBboxSelected(bbox);
     }), [bboxes, isBboxSelected]);
-    const selectedReadingOrderIds = react.useMemo(() => new Set(activeBboxes.map(({ id }) => id)), [activeBboxes]);
+    const selectedReadingOrderIds = react.useMemo(() => {
+        const ids = activeBboxes.map(({ id }) => id);
+        if (props.selectedReadingPoint) {
+            ids.push(props.selectedReadingPoint.id);
+        }
+        return new Set(ids);
+    }, [activeBboxes, props.selectedReadingPoint]);
     react.useEffect(react.useCallback(() => {
         var _a;
         if (activeBboxes &&
@@ -1324,7 +1465,11 @@ const PdfPage = (props) => {
                         (readingOrderMode === null || readingOrderMode === void 0 ? void 0 : readingOrderMode.includes(ReadingOrderMode.SHOW_ORDER)) &&
                         pageReadingOrder.length > 0 &&
                         pageViewport.length >= 4 &&
-                        pageScale > 0 ? (jsxRuntime.jsx(ReadingOrderLayer, { items: pageReadingOrder, selectedIds: selectedReadingOrderIds, viewport: pageViewport, rotation: (_c = page === null || page === void 0 ? void 0 : page.rotate) !== null && _c !== void 0 ? _c : 0, pageScale: pageScale, colorScheme: props.colorScheme })) : null] })) : null }) }));
+                        pageScale > 0 ? (jsxRuntime.jsx(ReadingOrderLayer, { disabled: !!props.selectedReadingPoint && props.selectedReadingPoint.page !== props.page, items: pageReadingOrder, selectedIds: selectedReadingOrderIds, targetReadingPoint: props.targetReadingPoint, viewport: pageViewport, rotation: (_c = page === null || page === void 0 ? void 0 : page.rotate) !== null && _c !== void 0 ? _c : 0, pageScale: pageScale, colorScheme: props.colorScheme, onCircleClick: ({ bbox, ...point }) => {
+                            var _a, _b;
+                            (_a = props.onBboxClick) === null || _a === void 0 ? void 0 : _a.call(props, { index: bbox.index, id: bbox.id, source: bbox.source });
+                            (_b = props.onSelectReadingPoint) === null || _b === void 0 ? void 0 : _b.call(props, point);
+                        } })) : null] })) : null }) }));
 };
 var PdfPage$1 = react.memo(PdfPage);
 
@@ -1358,18 +1503,23 @@ const zoomOutScaleRatioThreshold = 0.7;
 const PdfDocument = (props) => {
     var _a, _b;
     const renderedPages = react.useRef(new MapWithEvents());
+    const onGetReadingOrderRef = react.useRef(props.onGetReadingOrder);
+    react.useEffect(() => {
+        onGetReadingOrderRef.current = props.onGetReadingOrder;
+    }, [props.onGetReadingOrder]);
     const { page, setPage, maxPage, setMaxPage, scrollInto, setScrollIntoPage } = react.useContext(ViewerContext);
     const { bboxes = [], customBbox, customBboxes } = props;
     const [loaded, setLoaded] = react.useState(false);
     const [structureTree, setStructureTree] = react.useState({});
     const [parsedTree, setParsedTree] = react.useState({});
     const [bboxMap, setBboxMap] = react.useState({});
-    const [treeElementsBboxes, setTreeElementsBboxes] = react.useState({});
+    const [readingOrderByPage, setReadingOrderByPage] = react.useState({});
     const [pagesByViewport, setPagesByViewport] = react.useState([]);
     const [ratioArray, setRatioArray] = react.useState([]);
     const [defaultHeight, setDefaultHeight] = react.useState(props.defaultHeight);
     const [defaultWidth, setDefaultWidth] = react.useState(props.defaultWidth);
     const [selectedPage, setSelectedPage] = react.useState(undefined);
+    const treeElementsBboxes = react.useMemo(() => createBboxMap(getMcidList(parsedTree !== null && parsedTree !== void 0 ? parsedTree : {})), [parsedTree]);
     const readingOrderById = react.useMemo(() => {
         var _a, _b;
         return new Map(((_b = (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.order) !== null && _b !== void 0 ? _b : []).map((item) => [item.id, item]));
@@ -1437,10 +1587,6 @@ const PdfDocument = (props) => {
         setBboxMap(buildBboxMap(bboxes, structureTree));
         (_a = props.onBboxesParsed) === null || _a === void 0 ? void 0 : _a.call(props, getBboxPages(bboxes, structureTree));
     }, [bboxes, structureTree]);
-    react.useEffect(() => {
-        const mcidList = getMcidList(parsedTree !== null && parsedTree !== void 0 ? parsedTree : {});
-        setTreeElementsBboxes(createBboxMap(mcidList));
-    }, [parsedTree]);
     const visibleTreeElementsBboxes = react.useMemo(() => {
         const visibleByPage = {};
         Object.entries(treeElementsBboxes).forEach(([page, entries]) => {
@@ -1448,6 +1594,12 @@ const PdfDocument = (props) => {
         });
         return visibleByPage;
     }, [treeElementsBboxes, hiddenTreeIds]);
+    react.useEffect(() => {
+        var _a;
+        if (Object.keys(readingOrderByPage).length > 0) {
+            (_a = onGetReadingOrderRef.current) === null || _a === void 0 ? void 0 : _a.call(onGetReadingOrderRef, readingOrderByPage);
+        }
+    }, [readingOrderByPage]);
     const handleZoomOnActive = react.useCallback(async (page, controller) => {
         var _a, _b, _c, _d, _e;
         const { setScale } = props;
@@ -1621,6 +1773,13 @@ const PdfDocument = (props) => {
         var _a;
         (_a = props.onBboxClick) === null || _a === void 0 ? void 0 : _a.call(props, data);
     }, [props.onBboxClick]);
+    const onPageReadingOrder = react.useCallback((page, items) => {
+        const readingOrderPageItems = items.map(({ bbox, ...item }) => ({
+            ...item,
+            page,
+        }));
+        setReadingOrderByPage((current) => ___default["default"].isEqual(current[page], readingOrderPageItems) ? current : { ...current, [page]: readingOrderPageItems });
+    }, []);
     const setPageByViewport = react.useMemo(() => (newPage, intersection) => {
         const { isIntersecting, intersectionRatio } = intersection;
         if (isIntersecting) {
@@ -1676,6 +1835,7 @@ const PdfDocument = (props) => {
     react.useEffect(() => {
         renderedPages.current.clear();
         setLoaded(false);
+        setReadingOrderByPage({});
         setPagesByViewport([]);
         setRatioArray([]);
         setDefaultHeight(0);
@@ -1729,7 +1889,7 @@ const PdfDocument = (props) => {
                         var _a;
                         renderedPages.current.set(page, ref);
                         (_a = props.onPageRenderSuccess) === null || _a === void 0 ? void 0 : _a.call(props);
-                    }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], readingOrderById: readingOrderById, readingOrderMode: (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.mode, treeBboxSelectionMode: props.treeBboxSelectionMode, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning }, page));
+                    }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], readingOrderById: readingOrderById, onGetPageReadingOrder: onPageReadingOrder, readingOrderMode: (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.mode, treeBboxSelectionMode: props.treeBboxSelectionMode, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning, selectedReadingPoint: props.selectedReadingPoint, targetReadingPoint: props.targetReadingPoint, onSelectReadingPoint: props.onSelectReadingPoint }, page));
             })
             : null, [
             loaded,
@@ -1739,6 +1899,9 @@ const PdfDocument = (props) => {
             bboxMap,
             visibleTreeElementsBboxes,
             props.readingOrder,
+            props.selectedReadingPoint,
+            props.targetReadingPoint,
+            props.onSelectReadingPoint,
             readingOrderById,
             props,
             selectedPage,
