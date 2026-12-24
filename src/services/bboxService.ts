@@ -8,7 +8,6 @@ import {
   IAnnotItem,
   PageReadingOrderItem,
   ReadingOrderById,
-  ReadingOrderByPage,
   TreeElementBbox,
 } from '../components/bbox/Bbox';
 
@@ -849,37 +848,16 @@ export const getLocationByContentItemPath = (
   }
 };
 
-export function getPageReadingOrder(readingOrderById: ReadingOrderById, bboxes: IBbox[]): PageReadingOrderItem[] {
+export function getPageReadingOrder(
+  readingOrderById: ReadingOrderById,
+  bboxes: IBbox[],
+  page: number,
+): PageReadingOrderItem[] {
   return bboxes
     .flatMap((bbox) => {
       const item = readingOrderById.get(bbox.id);
       return item ? [{ ...item, bbox }] : [];
     })
     .sort((a, b) => a.order - b.order)
-    .map((item, index, array) => ({ ...item, order: index + 1, pageMaxOrder: array.length }));
-}
-
-export function getReadingOrderByPage(
-  readingOrderById: ReadingOrderById,
-  treeElementsByPage: Record<number, TreeElementBbox[]>,
-  pageCount: number,
-): ReadingOrderByPage {
-  const readingOrderByPage: ReadingOrderByPage = {};
-
-  for (let page = 1; page <= pageCount; page += 1) {
-    const items = (treeElementsByPage[page] ?? []).flatMap(([, id]) => {
-      const item = readingOrderById.get(id);
-      return item ? [item] : [];
-    });
-    const sortedItems = items.sort((a, b) => a.order - b.order);
-
-    readingOrderByPage[page] = sortedItems.map((item, index) => ({
-      ...item,
-      order: index + 1,
-      pageMaxOrder: sortedItems.length,
-      page,
-    }));
-  }
-
-  return readingOrderByPage;
+    .map((item, index, array) => ({ ...item, order: index + 1, page, pageMaxOrder: array.length }));
 }

@@ -799,32 +799,14 @@ const getLocationByContentItemPath = (contentItemPath, nMcidData, left, bottom) 
         return [0, 0, 0, 0];
     }
 };
-function getPageReadingOrder(readingOrderById, bboxes) {
+function getPageReadingOrder(readingOrderById, bboxes, page) {
     return bboxes
         .flatMap((bbox) => {
         const item = readingOrderById.get(bbox.id);
         return item ? [{ ...item, bbox }] : [];
     })
         .sort((a, b) => a.order - b.order)
-        .map((item, index, array) => ({ ...item, order: index + 1, pageMaxOrder: array.length }));
-}
-function getReadingOrderByPage(readingOrderById, treeElementsByPage, pageCount) {
-    var _a;
-    const readingOrderByPage = {};
-    for (let page = 1; page <= pageCount; page += 1) {
-        const items = ((_a = treeElementsByPage[page]) !== null && _a !== void 0 ? _a : []).flatMap(([, id]) => {
-            const item = readingOrderById.get(id);
-            return item ? [item] : [];
-        });
-        const sortedItems = items.sort((a, b) => a.order - b.order);
-        readingOrderByPage[page] = sortedItems.map((item, index) => ({
-            ...item,
-            order: index + 1,
-            pageMaxOrder: sortedItems.length,
-            page,
-        }));
-    }
-    return readingOrderByPage;
+        .map((item, index, array) => ({ ...item, order: index + 1, page, pageMaxOrder: array.length }));
 }
 
 const WARNING_CODES = {
@@ -1216,6 +1198,7 @@ const PdfPage = (props) => {
     const prevPageBboxes = reactUse.usePrevious({ page, treeElementsBboxes, customBbox, customBboxes });
     const intersectionRef = react.useRef(null);
     const [bboxesAll, setBboxesAll] = react.useState([]);
+    const [bboxesAllReady, setBboxesAllReady] = react.useState(false);
     const [bboxesErrors, setBboxesErrors] = react.useState([]);
     const [loaded, setLoaded] = react.useState(false);
     const [pageScale, setPageScale] = react.useState(scale);
@@ -1369,6 +1352,7 @@ const PdfPage = (props) => {
                             });
                         }
                         setBboxesAll(allBboxes);
+                        setBboxesAllReady(true);
                     }
                     setBboxesErrors(errorBboxes);
                 });
@@ -1434,10 +1418,13 @@ const PdfPage = (props) => {
         const isReadingOrderVisible = bbox.readingOrder && isShowReadingOrderBbox;
         return !isReadingOrderVisible;
     }, [props.isTreeBboxesVisible, readingOrderMode, isShowReadingOrderBbox]);
-    const pageReadingOrder = react.useMemo(() => {
-        var _a, _b;
-        return getPageReadingOrder(new Map((_b = (_a = props.pageReadingOrder) === null || _a === void 0 ? void 0 : _a.map((item) => [item.id, item])) !== null && _b !== void 0 ? _b : []), bboxesAll);
-    }, [props.pageReadingOrder, bboxesAll]);
+    const pageReadingOrder = react.useMemo(() => { var _a; return getPageReadingOrder((_a = props.readingOrderById) !== null && _a !== void 0 ? _a : new Map(), bboxesAll, props.page); }, [props.readingOrderById, bboxesAll, props.page]);
+    react.useEffect(() => {
+        var _a;
+        if (bboxesAllReady) {
+            (_a = props.onGetPageReadingOrder) === null || _a === void 0 ? void 0 : _a.call(props, props.page, pageReadingOrder);
+        }
+    }, [bboxesAllReady, pageReadingOrder, props.page, props.onGetPageReadingOrder]);
     const bboxes = react.useMemo(() => {
         const readingOrderById = new Map(pageReadingOrder.map((item) => [item.id, item]));
         const treeBboxes = bboxesAll.map((bbox) => {
@@ -1516,12 +1503,17 @@ const zoomOutScaleRatioThreshold = 0.7;
 const PdfDocument = (props) => {
     var _a, _b;
     const renderedPages = react.useRef(new MapWithEvents());
+    const onGetReadingOrderRef = react.useRef(props.onGetReadingOrder);
+    react.useEffect(() => {
+        onGetReadingOrderRef.current = props.onGetReadingOrder;
+    }, [props.onGetReadingOrder]);
     const { page, setPage, maxPage, setMaxPage, scrollInto, setScrollIntoPage } = react.useContext(ViewerContext);
     const { bboxes = [], customBbox, customBboxes } = props;
     const [loaded, setLoaded] = react.useState(false);
     const [structureTree, setStructureTree] = react.useState({});
     const [parsedTree, setParsedTree] = react.useState({});
     const [bboxMap, setBboxMap] = react.useState({});
+    const [readingOrderByPage, setReadingOrderByPage] = react.useState({});
     const [pagesByViewport, setPagesByViewport] = react.useState([]);
     const [ratioArray, setRatioArray] = react.useState([]);
     const [defaultHeight, setDefaultHeight] = react.useState(props.defaultHeight);
@@ -1602,18 +1594,12 @@ const PdfDocument = (props) => {
         });
         return visibleByPage;
     }, [treeElementsBboxes, hiddenTreeIds]);
-    const readingOrderByPage = react.useMemo(() => {
-        if (readingOrderById.size && treeElementsBboxes && maxPage > 0) {
-            return getReadingOrderByPage(readingOrderById, treeElementsBboxes, maxPage);
-        }
-        return {};
-    }, [readingOrderById, treeElementsBboxes, maxPage]);
     react.useEffect(() => {
         var _a;
-        if (loaded && maxPage > 0) {
-            (_a = props.onGetReadingOrder) === null || _a === void 0 ? void 0 : _a.call(props, readingOrderByPage);
+        if (Object.keys(readingOrderByPage).length > 0) {
+            (_a = onGetReadingOrderRef.current) === null || _a === void 0 ? void 0 : _a.call(onGetReadingOrderRef, readingOrderByPage);
         }
-    }, [loaded, maxPage, props.onGetReadingOrder, readingOrderByPage]);
+    }, [readingOrderByPage]);
     const handleZoomOnActive = react.useCallback(async (page, controller) => {
         var _a, _b, _c, _d, _e;
         const { setScale } = props;
@@ -1787,6 +1773,13 @@ const PdfDocument = (props) => {
         var _a;
         (_a = props.onBboxClick) === null || _a === void 0 ? void 0 : _a.call(props, data);
     }, [props.onBboxClick]);
+    const onPageReadingOrder = react.useCallback((page, items) => {
+        const readingOrderPageItems = items.map(({ bbox, ...item }) => ({
+            ...item,
+            page,
+        }));
+        setReadingOrderByPage((current) => ___default["default"].isEqual(current[page], readingOrderPageItems) ? current : { ...current, [page]: readingOrderPageItems });
+    }, []);
     const setPageByViewport = react.useMemo(() => (newPage, intersection) => {
         const { isIntersecting, intersectionRatio } = intersection;
         if (isIntersecting) {
@@ -1842,6 +1835,7 @@ const PdfDocument = (props) => {
     react.useEffect(() => {
         renderedPages.current.clear();
         setLoaded(false);
+        setReadingOrderByPage({});
         setPagesByViewport([]);
         setRatioArray([]);
         setDefaultHeight(0);
@@ -1890,12 +1884,12 @@ const PdfDocument = (props) => {
     }, [activeBboxIndex, props.page, maxPage, visibleBboxIndexes]);
     return (jsxRuntime.jsx(reactPdf.Document, { className: "pdf-document", file: props.file, onLoadSuccess: onDocumentLoadSuccess, onLoadError: props.onLoadError, externalLinkTarget: props.externalLinkTarget, error: props.error, loading: props.loading, noData: props.noData, onItemClick: props.onItemClick, rotate: props.rotate, options: documentOptions, suspense: false, children: react.useMemo(() => loaded
             ? shownPages.map((page) => {
-                var _a, _b;
+                var _a;
                 return (jsxRuntime.jsx(PdfPage$1, { defaultHeight: defaultHeight, defaultWidth: defaultWidth, page: page, pageError: props.pageError, inputRef: props.inputRef, height: props.height, width: props.width, pageLoading: props.pageLoading, renderAnnotationLayer: props.renderAnnotationLayer, renderInteractiveForms: props.renderInteractiveForms, renderTextLayer: props.renderTextLayer, scale: props.scale, onPageLoadError: props.onPageLoadError, onPageLoadSuccess: onPageLoadSuccess, onPageRenderError: props.onPageRenderError, onPageRenderSuccess: (ref) => {
                         var _a;
                         renderedPages.current.set(page, ref);
                         (_a = props.onPageRenderSuccess) === null || _a === void 0 ? void 0 : _a.call(props);
-                    }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], pageReadingOrder: (_a = readingOrderByPage[page]) !== null && _a !== void 0 ? _a : [], readingOrderMode: (_b = props.readingOrder) === null || _b === void 0 ? void 0 : _b.mode, treeBboxSelectionMode: props.treeBboxSelectionMode, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning, selectedReadingPoint: props.selectedReadingPoint, targetReadingPoint: props.targetReadingPoint, onSelectReadingPoint: props.onSelectReadingPoint }, page));
+                    }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], readingOrderById: readingOrderById, onGetPageReadingOrder: onPageReadingOrder, readingOrderMode: (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.mode, treeBboxSelectionMode: props.treeBboxSelectionMode, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning, selectedReadingPoint: props.selectedReadingPoint, targetReadingPoint: props.targetReadingPoint, onSelectReadingPoint: props.onSelectReadingPoint }, page));
             })
             : null, [
             loaded,

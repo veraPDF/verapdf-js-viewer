@@ -35,6 +35,7 @@ import Bbox, {
   IBbox,
   IColorScheme,
   PageReadingOrderItem,
+  ReadingOrderById,
   ReadingOrderItem,
   ReadingOrderPageItem,
   TreeElementBbox,
@@ -48,7 +49,7 @@ import './pdfPage.scss';
 interface IPdfPageProps extends Omit<IPageProps, 'onPageRenderSuccess'> {
   bboxList?: IBbox[];
   treeElementsBboxes?: TreeElementBbox[];
-  pageReadingOrder?: ReadingOrderPageItem[];
+  readingOrderById?: ReadingOrderById;
   readingOrderMode?: ReadingOrderMode[];
   treeBboxSelectionMode?: TreeBboxSelectionMode;
   customBbox?: CustomBBox;
@@ -65,6 +66,7 @@ interface IPdfPageProps extends Omit<IPageProps, 'onPageRenderSuccess'> {
   onWarning?(warningCode: string): void;
   selectedReadingPoint?: ReadingOrderPageItem;
   targetReadingPoint?: ReadingOrderPageItem;
+  onGetPageReadingOrder?: (page: number, items: PageReadingOrderItem[]) => void;
   onSelectReadingPoint?(point: ReadingOrderItem | null): void;
 }
 
@@ -95,6 +97,7 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
   const prevPageBboxes = usePrevious({ page, treeElementsBboxes, customBbox, customBboxes });
   const intersectionRef = useRef<HTMLDivElement | null>(null);
   const [bboxesAll, setBboxesAll] = useState<IBbox[]>([]);
+  const [bboxesAllReady, setBboxesAllReady] = useState(false);
   const [bboxesErrors, setBboxesErrors] = useState<Array<IBbox | null>>([]);
   const [loaded, setLoaded] = useState(false);
   const [pageScale, setPageScale] = useState(scale);
@@ -279,6 +282,7 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
               });
             }
             setBboxesAll(allBboxes);
+            setBboxesAllReady(true);
           }
           setBboxesErrors(errorBboxes);
         });
@@ -357,15 +361,15 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
   );
 
   const pageReadingOrder = useMemo(
-    () =>
-      getPageReadingOrder(
-        new Map<string, ReadingOrderItem>(
-          props.pageReadingOrder?.map((item): [string, ReadingOrderItem] => [item.id, item]) ?? [],
-        ),
-        bboxesAll,
-      ),
-    [props.pageReadingOrder, bboxesAll],
+    () => getPageReadingOrder(props.readingOrderById ?? new Map(), bboxesAll, props.page),
+    [props.readingOrderById, bboxesAll, props.page],
   );
+
+  useEffect(() => {
+    if (bboxesAllReady) {
+      props.onGetPageReadingOrder?.(props.page, pageReadingOrder);
+    }
+  }, [bboxesAllReady, pageReadingOrder, props.page, props.onGetPageReadingOrder]);
 
   const bboxes = useMemo(() => {
     const readingOrderById = new Map<string, PageReadingOrderItem>(pageReadingOrder.map((item) => [item.id, item]));
