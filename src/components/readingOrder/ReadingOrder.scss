@@ -8,21 +8,149 @@
 }
 
 .reading-order-line {
-    stroke: #6d6d6d;
+    stroke: var(--reading-order-line);
     stroke-width: 1;
     fill: none;
 }
 
-.reading-order-marker circle {
-    fill: #6d6d6d;
+.reading-order-marker {
+    pointer-events: all;
+    cursor: pointer;
+
+    circle {
+        fill: var(--reading-order-circle);
+        stroke: var(--reading-order-text);
+    }
+
+    text {
+        fill: var(--reading-order-text);
+        font-weight: 500;
+    }
+
+    &:hover circle {
+        fill: var(--reading-order-circle-hover);
+    }
+
+    &_selected circle {
+        fill: var(--reading-order-selected);
+        stroke: var(--reading-order-outline);
+        stroke-width: 1.5px;
+    }
+
+    &_target circle {
+        fill: var(--reading-order-target);
+        stroke: var(--reading-order-outline);
+        stroke-width: 1.5px;
+    }
+
+    &_disabled {
+        pointer-events: none;
+
+        circle {
+            fill: var(--reading-order-disabled);
+        }
+    }
+
+    &_cluster {
+        .reading-order-cluster-layer {
+            fill: var(--reading-order-circle);
+            stroke: var(--reading-order-text);
+        }
+
+        .reading-order-cluster-front {
+            fill: var(--reading-order-circle);
+            stroke: var(--reading-order-text);
+        }
+
+        text {
+            fill: var(--reading-order-text);
+        }
+
+        &:hover .reading-order-cluster-layer,
+        &:hover .reading-order-cluster-front {
+            fill: var(--reading-order-circle-hover);
+        }
+
+        &.reading-order-marker_selected {
+            .reading-order-cluster-layer {
+                fill: var(--reading-order-selected);
+            }
+
+            .reading-order-cluster-front {
+                fill: var(--reading-order-selected);
+                stroke: var(--reading-order-outline);
+                stroke-width: 1.5px;
+            }
+
+            text {
+                fill: var(--reading-order-text);
+            }
+        }
+
+        &.reading-order-marker_target {
+            .reading-order-cluster-layer {
+                fill: var(--reading-order-target);
+            }
+
+            .reading-order-cluster-front {
+                fill: var(--reading-order-target);
+                stroke: var(--reading-order-outline);
+                stroke-width: 1.5px;
+            }
+
+            text {
+                fill: var(--reading-order-text);
+            }
+        }
+    }
 }
 
-.reading-order-marker_selected circle {
-    stroke: #fff;
-    stroke-width: 1.5px;
+.reading-order-cluster-popup {
+    position: absolute;
+    z-index: 6;
+    padding: 4px;
+    border: 1px solid var(--reading-order-border);
+    border-radius: 6px;
+    background: var(--reading-order-popup-background);
+    box-shadow: var(--reading-order-popup-shadow);
+    pointer-events: auto;
+
+    svg {
+        display: block;
+    }
 }
 
-.reading-order-marker text {
-    fill: #fff;
-    font-weight: 500;
+.reading-order-cluster-option {
+    cursor: pointer;
+
+    circle {
+        fill: var(--reading-order-circle);
+        stroke: var(--reading-order-outline);
+        stroke-width: 1px;
+    }
+
+    text {
+        fill: var(--reading-order-text);
+        pointer-events: none;
+    }
+
+    &:hover circle {
+        fill: var(--reading-order-hover);
+    }
+
+    &_selected circle {
+        fill: var(--reading-order-selected);
+        stroke-width: 2px;
+    }
+
+    &_target circle {
+        fill: var(--reading-order-target);
+        stroke-width: 2px;
+    }
+}
+
+.reading-order-cluster-layer,
+.reading-order-cluster-front {
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
 }

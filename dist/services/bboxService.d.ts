@@ -33,4 +33,4 @@ export declare const rotatePoint: (rotateAngle: number, point: number[], viewpor
 export declare const activeBboxInViewport: () => boolean;
 export declare const scrollToActiveBbox: (force?: boolean) => void;
 export declare const getLocationByContentItemPath: (contentItemPath: number[], nMcidData: AnyObject, left: number, bottom: number) => any[];
-export declare function getPageReadingOrder(readingOrderById: ReadingOrderById, bboxes: IBbox[]): PageReadingOrderItem[];
+export declare function getPageReadingOrder(readingOrderById: ReadingOrderById, bboxes: IBbox[], page: number): PageReadingOrderItem[];

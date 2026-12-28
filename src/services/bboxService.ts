@@ -848,12 +848,16 @@ export const getLocationByContentItemPath = (
   }
 };
 
-export function getPageReadingOrder(readingOrderById: ReadingOrderById, bboxes: IBbox[]): PageReadingOrderItem[] {
+export function getPageReadingOrder(
+  readingOrderById: ReadingOrderById,
+  bboxes: IBbox[],
+  page: number,
+): PageReadingOrderItem[] {
   return bboxes
     .flatMap((bbox) => {
       const item = readingOrderById.get(bbox.id);
-      return item ? [{ ...item, location: bbox.location }] : [];
+      return item ? [{ ...item, bbox }] : [];
     })
     .sort((a, b) => a.order - b.order)
-    .map((item, index) => ({ ...item, order: index + 1 }));
+    .map((item, index, array) => ({ ...item, order: index + 1, page, pageMaxOrder: array.length }));
 }

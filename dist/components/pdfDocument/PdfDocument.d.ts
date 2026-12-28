@@ -1,11 +1,11 @@
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
-import { IDocumentProps } from './IDocumentProps';
-import { IPageProps } from '../pdfPage/IPageProps';
 import { TreeBboxSelectionMode } from '../../enums/treeBboxSelectionMode';
 import { IBboxLocation } from '../../index';
 import { CustomBBox } from '../../services/bboxService';
-import { IColorScheme, ReadingOrder } from '../bbox/Bbox';
+import { IBbox, IColorScheme, ReadingOrder, ReadingOrderByPage, ReadingOrderItem, ReadingOrderPageItem } from '../bbox/Bbox';
+import { IPageProps } from '../pdfPage/IPageProps';
+import { IDocumentProps } from './IDocumentProps';
 import './pdfDocument.scss';
 export interface IPdfDocumentProps extends IDocumentProps, IPageProps {
     showAllPages?: boolean;
@@ -41,6 +41,11 @@ export interface IPdfDocumentProps extends IDocumentProps, IPageProps {
     onSelectBbox(index: number | undefined): void;
     hiddenTreeIds?: string[];
     readingOrder?: ReadingOrder;
+    selectedReadingPoint?: ReadingOrderPageItem;
+    targetReadingPoint?: ReadingOrderPageItem;
+    onSelectReadingPoint?: (point: ReadingOrderItem | null) => void;
+    onGetReadingOrder?: (readingOrderByPage: ReadingOrderByPage) => void;
+    isBboxInSelection?: (bbox: IBbox, selectedIds: string[]) => boolean;
 }
 declare const _default: import("react").NamedExoticComponent<IPdfDocumentProps>;
 export default _default;

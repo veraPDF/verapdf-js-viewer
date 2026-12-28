@@ -11,7 +11,6 @@ const bboxStructuredBorder = 'rgba(255,255,255,0)';
 const bboxSelectedStructuredBorder = 'rgba(255,122,0,1)';
 
 const bboxReadingOrderBorder = 'rgba(57, 105, 226, 0.88)';
-const bboxReadingOrderHover = 'rgb(57, 105, 226)';
 const bboxReadingOrderBg = 'rgba(57, 105, 226, 0.58)';
 
 const bboxBorderHover = 'orangered';
@@ -60,8 +59,16 @@ export interface ReadingOrder {
 export type ReadingOrderById = ReadonlyMap<string, ReadingOrderItem>;
 
 export interface PageReadingOrderItem extends ReadingOrderItem {
-  location: IBbox['location'];
+  bbox: IBbox;
+  pageMaxOrder: number;
 }
+
+export interface ReadingOrderPageItem extends ReadingOrderItem {
+  pageMaxOrder: number;
+  page: number;
+}
+
+export type ReadingOrderByPage = Record<number, ReadingOrderPageItem[]>;
 
 export interface IMcidItem {
   mcid: number;
@@ -88,9 +95,18 @@ export interface IColorScheme {
   backgroundStructured?: string;
   backgroundSelectedStructured?: string;
   backgroundReadingOrder?: string;
-  borderReadingOrder?: string;
   readingOrderHover?: string;
   readingOrderSelected?: string;
+  readingOrderTarget?: string;
+  readingOrderDisabled?: string;
+  readingOrderCircle?: string;
+  readingOrderCircleHover?: string;
+  readingOrderText?: string;
+  readingOrderPopupBg?: string;
+  readingOrderPopupShadow?: string;
+  readingOrderLine?: string;
+  readingOrderOutLine?: string;
+  readingOrderBorder?: string;
 }
 
 interface IBboxProps {
@@ -180,13 +196,11 @@ const BboxDiv = styled.div<IBboxDivProps>`
   }
   &.pdf-box_reading-order {
     &:hover {
-      border-color: ${(props: IBboxDivProps) =>
-        (props.colorScheme && props.colorScheme.readingOrderHover) || bboxReadingOrderHover};
       background-color: ${(props: IBboxDivProps) =>
         (props.colorScheme && props.colorScheme.backgroundReadingOrder) || bboxReadingOrderBg};
     }
     border-color: ${(props: IBboxDivProps) =>
-      (props.colorScheme && props.colorScheme.borderReadingOrder) || bboxReadingOrderBorder};
+      (props.colorScheme && props.colorScheme.readingOrderBorder) || bboxReadingOrderBorder};
     &.pdf-bbox_selected {
       border-color: ${(props: IBboxDivProps) =>
         (props.colorScheme && props.colorScheme.borderSelected) || bboxBorderHover};
@@ -217,7 +231,7 @@ const BboxLabel = styled.span<{
   max-width: ${(props) => (props.maxWidth === undefined ? 'none' : `${props.maxWidth}px`)};
   padding: ${bboxLabelVerticalPadding}px 4px;
   border-radius: 2px 2px 0 0;
-  background-color: ${(props) => (props.colorScheme && props.colorScheme.borderReadingOrder) || bboxReadingOrderBorder};
+  background-color: ${(props) => (props.colorScheme && props.colorScheme.readingOrderBorder) || bboxReadingOrderBorder};
   color: #fff;
   font-size: 10px;
   font-weight: 500;

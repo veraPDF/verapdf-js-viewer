@@ -29,8 +29,14 @@ export interface ReadingOrder {
 }
 export type ReadingOrderById = ReadonlyMap<string, ReadingOrderItem>;
 export interface PageReadingOrderItem extends ReadingOrderItem {
-    location: IBbox['location'];
+    bbox: IBbox;
+    pageMaxOrder: number;
 }
+export interface ReadingOrderPageItem extends ReadingOrderItem {
+    pageMaxOrder: number;
+    page: number;
+}
+export type ReadingOrderByPage = Record<number, ReadingOrderPageItem[]>;
 export interface IMcidItem {
     mcid: number;
     pageIndex: number;
@@ -54,9 +60,18 @@ export interface IColorScheme {
     backgroundStructured?: string;
     backgroundSelectedStructured?: string;
     backgroundReadingOrder?: string;
-    borderReadingOrder?: string;
     readingOrderHover?: string;
     readingOrderSelected?: string;
+    readingOrderTarget?: string;
+    readingOrderDisabled?: string;
+    readingOrderCircle?: string;
+    readingOrderCircleHover?: string;
+    readingOrderText?: string;
+    readingOrderPopupBg?: string;
+    readingOrderPopupShadow?: string;
+    readingOrderLine?: string;
+    readingOrderOutLine?: string;
+    readingOrderBorder?: string;
 }
 interface IBboxProps {
     bbox: IBbox;

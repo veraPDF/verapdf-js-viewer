@@ -23,17 +23,25 @@ import {
   checkIsBboxOutOfThePage,
   cleanArray,
   createAllBboxes,
-  getPageReadingOrder,
   getBboxForViewport,
   getFormattedAnnotations,
   getLocationByContentItemPath,
+  getPageReadingOrder,
   parseMcidToBbox,
 } from '../../services/bboxService';
 import { WARNING_CODES } from '../../services/constants';
 import { AnyObject } from '../../types/generics';
-import Bbox, { IBbox, IColorScheme, PageReadingOrderItem, ReadingOrderById, TreeElementBbox } from '../bbox/Bbox';
-import { ViewerContext } from '../viewerContext/ViewerContext';
+import Bbox, {
+  IBbox,
+  IColorScheme,
+  PageReadingOrderItem,
+  ReadingOrderById,
+  ReadingOrderItem,
+  ReadingOrderPageItem,
+  TreeElementBbox,
+} from '../bbox/Bbox';
 import { ReadingOrderLayer } from '../readingOrder/ReadingOrder';
+import { ViewerContext } from '../viewerContext/ViewerContext';
 import { IPageProps } from './IPageProps';
 
 import './pdfPage.scss';
@@ -56,6 +64,11 @@ interface IPdfPageProps extends Omit<IPageProps, 'onPageRenderSuccess'> {
   onPageInViewport?(page: number, data: { isIntersecting?: boolean; intersectionRatio?: number }): void;
   isPageSelected?: boolean;
   onWarning?(warningCode: string): void;
+  selectedReadingPoint?: ReadingOrderPageItem;
+  targetReadingPoint?: ReadingOrderPageItem;
+  onGetPageReadingOrder?: (page: number, items: PageReadingOrderItem[]) => void;
+  onSelectReadingPoint?: (point: ReadingOrderItem | null) => void;
+  isBboxInSelection?: (bbox: IBbox, selectedIds: string[]) => boolean;
 }
 
 interface IStyledPdfPageProps {
@@ -85,6 +98,7 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
   const prevPageBboxes = usePrevious({ page, treeElementsBboxes, customBbox, customBboxes });
   const intersectionRef = useRef<HTMLDivElement | null>(null);
   const [bboxesAll, setBboxesAll] = useState<IBbox[]>([]);
+  const [bboxesAllReady, setBboxesAllReady] = useState(false);
   const [bboxesErrors, setBboxesErrors] = useState<Array<IBbox | null>>([]);
   const [loaded, setLoaded] = useState(false);
   const [pageScale, setPageScale] = useState(scale);
@@ -138,12 +152,14 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
     (e: { stopPropagation: () => void }) => {
       e.stopPropagation();
       props.onBboxClick?.(null);
+      props.onSelectReadingPoint?.(null);
     },
     [props.onBboxClick],
   );
   const onBboxClick = useCallback(
     (index: number, id: string, source?: string) => (e: MouseEvent) => {
       e.stopPropagation();
+      props.onSelectReadingPoint?.(null);
       props.onBboxClick?.({ index, id, source });
     },
     [props.onBboxClick],
@@ -267,6 +283,7 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
               });
             }
             setBboxesAll(allBboxes);
+            setBboxesAllReady(true);
           }
           setBboxesErrors(errorBboxes);
         });
@@ -310,19 +327,23 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
     (bbox: IBbox) => {
       if (!_.isNil(activeBboxIndex)) return bbox.index === activeBboxIndex;
 
-      let isStructureBboxSelected;
+      const isDirectlySelected = selectedBboxIds.includes(bbox.id);
+
       switch (props.treeBboxSelectionMode) {
         case TreeBboxSelectionMode.SELECTED_WITH_KIDS: {
-          isStructureBboxSelected = selectedBboxIds.some((id) => bbox.id === id || bbox.id?.startsWith(`${id}:`));
-          break;
+          return (
+            isDirectlySelected ||
+            (props.isBboxInSelection
+              ? props.isBboxInSelection(bbox, selectedBboxIds)
+              : selectedBboxIds.some((id) => bbox.id === id || bbox.id?.startsWith(`${id}:`)))
+          );
         }
         case TreeBboxSelectionMode.SELECTED:
         default:
-          isStructureBboxSelected = selectedBboxIds.includes(bbox.id);
+          return isDirectlySelected;
       }
-      return isStructureBboxSelected;
     },
-    [activeBboxIndex, selectedBboxIds, props.treeBboxSelectionMode],
+    [activeBboxIndex, selectedBboxIds, props.treeBboxSelectionMode, props.isBboxInSelection],
   );
   const isBboxRelated = useCallback(
     (bbox: IBbox) => {
@@ -345,9 +366,15 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
   );
 
   const pageReadingOrder = useMemo(
-    () => getPageReadingOrder(props.readingOrderById ?? new Map(), bboxesAll),
-    [props.readingOrderById, bboxesAll],
+    () => getPageReadingOrder(props.readingOrderById ?? new Map(), bboxesAll, props.page),
+    [props.readingOrderById, bboxesAll, props.page],
   );
+
+  useEffect(() => {
+    if (bboxesAllReady) {
+      props.onGetPageReadingOrder?.(props.page, pageReadingOrder);
+    }
+  }, [bboxesAllReady, pageReadingOrder, props.page, props.onGetPageReadingOrder]);
 
   const bboxes = useMemo(() => {
     const readingOrderById = new Map<string, PageReadingOrderItem>(pageReadingOrder.map((item) => [item.id, item]));
@@ -376,7 +403,13 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
       }),
     [bboxes, isBboxSelected],
   );
-  const selectedReadingOrderIds = useMemo(() => new Set(activeBboxes.map(({ id }) => id)), [activeBboxes]);
+  const selectedReadingOrderIds = useMemo(() => {
+    const ids = activeBboxes.map(({ id }) => id);
+    if (props.selectedReadingPoint) {
+      ids.push(props.selectedReadingPoint.id);
+    }
+    return new Set(ids);
+  }, [activeBboxes, props.selectedReadingPoint]);
 
   useEffect(
     useCallback(() => {
@@ -453,12 +486,18 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
             pageViewport.length >= 4 &&
             pageScale > 0 ? (
               <ReadingOrderLayer
+                disabled={!!props.selectedReadingPoint && props.selectedReadingPoint.page !== props.page}
                 items={pageReadingOrder}
                 selectedIds={selectedReadingOrderIds}
+                targetReadingPoint={props.targetReadingPoint}
                 viewport={pageViewport}
                 rotation={page?.rotate ?? 0}
                 pageScale={pageScale}
                 colorScheme={props.colorScheme}
+                onCircleClick={({ bbox, ...point }) => {
+                  props.onBboxClick?.({ index: bbox.index!, id: bbox.id, source: bbox.source });
+                  props.onSelectReadingPoint?.(point);
+                }}
               />
             ) : null}
           </>
