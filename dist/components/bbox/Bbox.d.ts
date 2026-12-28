@@ -60,7 +60,6 @@ export interface IColorScheme {
     backgroundStructured?: string;
     backgroundSelectedStructured?: string;
     backgroundReadingOrder?: string;
-    borderReadingOrder?: string;
     readingOrderHover?: string;
     readingOrderSelected?: string;
     readingOrderTarget?: string;

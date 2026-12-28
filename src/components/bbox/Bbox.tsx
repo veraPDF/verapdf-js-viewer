@@ -95,7 +95,6 @@ export interface IColorScheme {
   backgroundStructured?: string;
   backgroundSelectedStructured?: string;
   backgroundReadingOrder?: string;
-  borderReadingOrder?: string;
   readingOrderHover?: string;
   readingOrderSelected?: string;
   readingOrderTarget?: string;
@@ -232,7 +231,7 @@ const BboxLabel = styled.span<{
   max-width: ${(props) => (props.maxWidth === undefined ? 'none' : `${props.maxWidth}px`)};
   padding: ${bboxLabelVerticalPadding}px 4px;
   border-radius: 2px 2px 0 0;
-  background-color: ${(props) => (props.colorScheme && props.colorScheme.borderReadingOrder) || bboxReadingOrderBorder};
+  background-color: ${(props) => (props.colorScheme && props.colorScheme.readingOrderBorder) || bboxReadingOrderBorder};
   color: #fff;
   font-size: 10px;
   font-weight: 500;
