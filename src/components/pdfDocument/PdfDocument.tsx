@@ -1,44 +1,44 @@
-import { FC, memo, useCallback, useMemo, useState, useContext, useEffect, useRef } from 'react';
-import { DocumentCallback, PageCallback } from 'react-pdf/dist/shared/types';
-import { useDebounce } from 'react-use';
-import { Document, pdfjs } from 'react-pdf';
 import EventEmitter from 'eventemitter3';
 import _ from 'lodash';
+import { FC, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Document, pdfjs } from 'react-pdf';
+import { DocumentCallback, PageCallback } from 'react-pdf/dist/shared/types';
+import { useDebounce } from 'react-use';
 
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 
-import { IDocumentProps } from './IDocumentProps';
-import { IPageProps } from '../pdfPage/IPageProps';
-import PdfPage from '../pdfPage/PdfPage';
-import { ViewerContext } from '../viewerContext/ViewerContext';
 import { TreeBboxSelectionMode } from '../../enums/treeBboxSelectionMode';
-import { AnyObject, OrNull } from '../../types/generics';
-import { TSelectedBboxData } from '../../types/selectedBboxData';
 import { IBboxLocation } from '../../index';
 import {
   CustomBBox,
   buildBboxMap,
+  createBboxMap,
+  getBboxPages,
+  getMcidList,
+  getSelectedPageByLocation,
   parseTree,
+  scrollToActiveBbox,
   setTreeIds,
   structurizeTree,
-  getMcidList,
-  createBboxMap,
-  getSelectedPageByLocation,
-  getBboxPages,
-  scrollToActiveBbox,
 } from '../../services/bboxService';
+import { AnyObject, OrNull } from '../../types/generics';
+import { TSelectedBboxData } from '../../types/selectedBboxData';
 import {
   IBbox,
   IColorScheme,
+  PageReadingOrderItem,
   ReadingOrder,
   ReadingOrderById,
   ReadingOrderByPage,
   ReadingOrderItem,
-  PageReadingOrderItem,
   ReadingOrderPageItem,
   TreeElementBbox,
 } from '../bbox/Bbox';
+import { IPageProps } from '../pdfPage/IPageProps';
+import PdfPage from '../pdfPage/PdfPage';
+import { ViewerContext } from '../viewerContext/ViewerContext';
+import { IDocumentProps } from './IDocumentProps';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 //import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
@@ -111,6 +111,7 @@ export interface IPdfDocumentProps extends IDocumentProps, IPageProps {
   targetReadingPoint?: ReadingOrderPageItem;
   onSelectReadingPoint?: (point: ReadingOrderItem | null) => void;
   onGetReadingOrder?: (readingOrderByPage: ReadingOrderByPage) => void;
+  isBboxInSelection?: (bbox: IBbox, selectedIds: string[]) => boolean;
 }
 
 const PdfDocument: FC<IPdfDocumentProps> = (props) => {
@@ -593,6 +594,7 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
                   onGetPageReadingOrder={onPageReadingOrder}
                   readingOrderMode={props.readingOrder?.mode}
                   treeBboxSelectionMode={props.treeBboxSelectionMode}
+                  isBboxInSelection={props.isBboxInSelection}
                   groupId={activeBbox?.groupId}
                   customBbox={customBbox?.page === page ? customBbox : undefined}
                   customBboxes={customBboxes?.filter((bbox) => bbox.page === page)}
@@ -617,10 +619,6 @@ const PdfDocument: FC<IPdfDocumentProps> = (props) => {
           defaultWidth,
           bboxMap,
           visibleTreeElementsBboxes,
-          props.readingOrder,
-          props.selectedReadingPoint,
-          props.targetReadingPoint,
-          props.onSelectReadingPoint,
           readingOrderById,
           props,
           selectedPage,

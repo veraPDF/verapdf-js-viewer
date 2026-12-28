@@ -23,10 +23,10 @@ import {
   checkIsBboxOutOfThePage,
   cleanArray,
   createAllBboxes,
-  getPageReadingOrder,
   getBboxForViewport,
   getFormattedAnnotations,
   getLocationByContentItemPath,
+  getPageReadingOrder,
   parseMcidToBbox,
 } from '../../services/bboxService';
 import { WARNING_CODES } from '../../services/constants';
@@ -40,8 +40,8 @@ import Bbox, {
   ReadingOrderPageItem,
   TreeElementBbox,
 } from '../bbox/Bbox';
-import { ViewerContext } from '../viewerContext/ViewerContext';
 import { ReadingOrderLayer } from '../readingOrder/ReadingOrder';
+import { ViewerContext } from '../viewerContext/ViewerContext';
 import { IPageProps } from './IPageProps';
 
 import './pdfPage.scss';
@@ -67,7 +67,8 @@ interface IPdfPageProps extends Omit<IPageProps, 'onPageRenderSuccess'> {
   selectedReadingPoint?: ReadingOrderPageItem;
   targetReadingPoint?: ReadingOrderPageItem;
   onGetPageReadingOrder?: (page: number, items: PageReadingOrderItem[]) => void;
-  onSelectReadingPoint?(point: ReadingOrderItem | null): void;
+  onSelectReadingPoint?: (point: ReadingOrderItem | null) => void;
+  isBboxInSelection?: (bbox: IBbox, selectedIds: string[]) => boolean;
 }
 
 interface IStyledPdfPageProps {
@@ -326,19 +327,23 @@ const PdfPage: FC<IPdfPageProps> = (props) => {
     (bbox: IBbox) => {
       if (!_.isNil(activeBboxIndex)) return bbox.index === activeBboxIndex;
 
-      let isStructureBboxSelected;
+      const isDirectlySelected = selectedBboxIds.includes(bbox.id);
+
       switch (props.treeBboxSelectionMode) {
         case TreeBboxSelectionMode.SELECTED_WITH_KIDS: {
-          isStructureBboxSelected = selectedBboxIds.some((id) => bbox.id === id || bbox.id?.startsWith(`${id}:`));
-          break;
+          return (
+            isDirectlySelected ||
+            (props.isBboxInSelection
+              ? props.isBboxInSelection(bbox, selectedBboxIds)
+              : selectedBboxIds.some((id) => bbox.id === id || bbox.id?.startsWith(`${id}:`)))
+          );
         }
         case TreeBboxSelectionMode.SELECTED:
         default:
-          isStructureBboxSelected = selectedBboxIds.includes(bbox.id);
+          return isDirectlySelected;
       }
-      return isStructureBboxSelected;
     },
-    [activeBboxIndex, selectedBboxIds, props.treeBboxSelectionMode],
+    [activeBboxIndex, selectedBboxIds, props.treeBboxSelectionMode, props.isBboxInSelection],
   );
   const isBboxRelated = useCallback(
     (bbox: IBbox) => {

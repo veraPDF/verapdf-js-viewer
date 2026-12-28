@@ -28,7 +28,8 @@ interface IPdfPageProps extends Omit<IPageProps, 'onPageRenderSuccess'> {
     selectedReadingPoint?: ReadingOrderPageItem;
     targetReadingPoint?: ReadingOrderPageItem;
     onGetPageReadingOrder?: (page: number, items: PageReadingOrderItem[]) => void;
-    onSelectReadingPoint?(point: ReadingOrderItem | null): void;
+    onSelectReadingPoint?: (point: ReadingOrderItem | null) => void;
+    isBboxInSelection?: (bbox: IBbox, selectedIds: string[]) => boolean;
 }
 declare const _default: import("react").NamedExoticComponent<IPdfPageProps>;
 export default _default;

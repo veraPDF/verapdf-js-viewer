@@ -2,10 +2,10 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var jsxRuntime = require('react/jsx-runtime');
 var react = require('react');
-var reactUse = require('react-use');
-var reactPdf = require('react-pdf');
 var EventEmitter = require('eventemitter3');
 var _ = require('lodash');
+var reactPdf = require('react-pdf');
+var reactUse = require('react-use');
 require('react-pdf/dist/Page/AnnotationLayer.css');
 require('react-pdf/dist/Page/TextLayer.css');
 var styled = require('styled-components');
@@ -18,19 +18,6 @@ var EventEmitter__default = /*#__PURE__*/_interopDefault(EventEmitter);
 var ___default = /*#__PURE__*/_interopDefault(_);
 var styled__default = /*#__PURE__*/_interopDefault(styled);
 var pdfWorkerURL__default = /*#__PURE__*/_interopDefault(pdfWorkerURL);
-
-var TreeBboxSelectionMode;
-(function (TreeBboxSelectionMode) {
-    TreeBboxSelectionMode["SELECTED"] = "SELECTED";
-    TreeBboxSelectionMode["SELECTED_WITH_KIDS"] = "SELECTED_WITH_KIDS";
-})(TreeBboxSelectionMode || (TreeBboxSelectionMode = {}));
-var ReadingOrderMode;
-(function (ReadingOrderMode) {
-    ReadingOrderMode["SHOW_BBOXES"] = "SHOW_BBOXES";
-    ReadingOrderMode["SHOW_TAGS"] = "SHOW_TAGS";
-    ReadingOrderMode["SHOW_ORDER"] = "SHOW_ORDER";
-    ReadingOrderMode["EDIT_ORDER"] = "EDIT_ORDER";
-})(ReadingOrderMode || (ReadingOrderMode = {}));
 
 const groupChildren = (children) => {
     var _a, _b, _c;
@@ -809,6 +796,19 @@ function getPageReadingOrder(readingOrderById, bboxes, page) {
         .map((item, index, array) => ({ ...item, order: index + 1, page, pageMaxOrder: array.length }));
 }
 
+var TreeBboxSelectionMode;
+(function (TreeBboxSelectionMode) {
+    TreeBboxSelectionMode["SELECTED"] = "SELECTED";
+    TreeBboxSelectionMode["SELECTED_WITH_KIDS"] = "SELECTED_WITH_KIDS";
+})(TreeBboxSelectionMode || (TreeBboxSelectionMode = {}));
+var ReadingOrderMode;
+(function (ReadingOrderMode) {
+    ReadingOrderMode["SHOW_BBOXES"] = "SHOW_BBOXES";
+    ReadingOrderMode["SHOW_TAGS"] = "SHOW_TAGS";
+    ReadingOrderMode["SHOW_ORDER"] = "SHOW_ORDER";
+    ReadingOrderMode["EDIT_ORDER"] = "EDIT_ORDER";
+})(ReadingOrderMode || (ReadingOrderMode = {}));
+
 const WARNING_CODES = {
     BBOX_OUT_OF_THE_PAGE_VIEWPORT: 'BBOX_OUT_OF_THE_PAGE_VIEWPORT',
 };
@@ -1389,18 +1389,19 @@ const PdfPage = (props) => {
     const isBboxSelected = react.useCallback((bbox) => {
         if (!___default["default"].isNil(activeBboxIndex))
             return bbox.index === activeBboxIndex;
-        let isStructureBboxSelected;
+        const isDirectlySelected = selectedBboxIds.includes(bbox.id);
         switch (props.treeBboxSelectionMode) {
             case TreeBboxSelectionMode.SELECTED_WITH_KIDS: {
-                isStructureBboxSelected = selectedBboxIds.some((id) => { var _a; return bbox.id === id || ((_a = bbox.id) === null || _a === void 0 ? void 0 : _a.startsWith(`${id}:`)); });
-                break;
+                return (isDirectlySelected ||
+                    (props.isBboxInSelection
+                        ? props.isBboxInSelection(bbox, selectedBboxIds)
+                        : selectedBboxIds.some((id) => { var _a; return bbox.id === id || ((_a = bbox.id) === null || _a === void 0 ? void 0 : _a.startsWith(`${id}:`)); })));
             }
             case TreeBboxSelectionMode.SELECTED:
             default:
-                isStructureBboxSelected = selectedBboxIds.includes(bbox.id);
+                return isDirectlySelected;
         }
-        return isStructureBboxSelected;
-    }, [activeBboxIndex, selectedBboxIds, props.treeBboxSelectionMode]);
+    }, [activeBboxIndex, selectedBboxIds, props.treeBboxSelectionMode, props.isBboxInSelection]);
     const isBboxRelated = react.useCallback((bbox) => {
         var _a, _b;
         const [, , activeId] = ((_a = props === null || props === void 0 ? void 0 : props.groupId) === null || _a === void 0 ? void 0 : _a.split('-')) || [];
@@ -1889,7 +1890,7 @@ const PdfDocument = (props) => {
                         var _a;
                         renderedPages.current.set(page, ref);
                         (_a = props.onPageRenderSuccess) === null || _a === void 0 ? void 0 : _a.call(props);
-                    }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], readingOrderById: readingOrderById, onGetPageReadingOrder: onPageReadingOrder, readingOrderMode: (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.mode, treeBboxSelectionMode: props.treeBboxSelectionMode, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning, selectedReadingPoint: props.selectedReadingPoint, targetReadingPoint: props.targetReadingPoint, onSelectReadingPoint: props.onSelectReadingPoint }, page));
+                    }, onGetAnnotationsSuccess: props.onGetAnnotationsSuccess, onGetAnnotationsError: props.onGetAnnotationsError, onGetTextSuccess: props.onGetTextSuccess, onGetTextError: props.onGetTextError, onPageInViewport: onPageInViewport, bboxList: bboxMap[page], treeElementsBboxes: visibleTreeElementsBboxes[page], readingOrderById: readingOrderById, onGetPageReadingOrder: onPageReadingOrder, readingOrderMode: (_a = props.readingOrder) === null || _a === void 0 ? void 0 : _a.mode, treeBboxSelectionMode: props.treeBboxSelectionMode, isBboxInSelection: props.isBboxInSelection, groupId: activeBbox === null || activeBbox === void 0 ? void 0 : activeBbox.groupId, customBbox: (customBbox === null || customBbox === void 0 ? void 0 : customBbox.page) === page ? customBbox : undefined, customBboxes: customBboxes === null || customBboxes === void 0 ? void 0 : customBboxes.filter((bbox) => bbox.page === page), activeBboxIndex: props.activeBboxIndex, activeBboxId: props.activeBboxId, activeBboxIds: props.activeBboxIds, isTreeBboxesVisible: props.isTreeBboxesVisible, onBboxClick: onBboxClick, colorScheme: props.colorScheme, isPageSelected: selectedPage === page, onWarning: props.onWarning, selectedReadingPoint: props.selectedReadingPoint, targetReadingPoint: props.targetReadingPoint, onSelectReadingPoint: props.onSelectReadingPoint }, page));
             })
             : null, [
             loaded,
@@ -1898,10 +1899,6 @@ const PdfDocument = (props) => {
             defaultWidth,
             bboxMap,
             visibleTreeElementsBboxes,
-            props.readingOrder,
-            props.selectedReadingPoint,
-            props.targetReadingPoint,
-            props.onSelectReadingPoint,
             readingOrderById,
             props,
             selectedPage,
